@@ -49,10 +49,11 @@ for (const input of [draft, title]) {
 
 function row(task) {
   const item = $('#row').content.firstElementChild.cloneNode(true);
+  item.id = 'task-' + task.id;
   item.querySelector('span').textContent = task.title;
   const checkbox = item.querySelector('input');
   checkbox.checked = task.done;
-  checkbox.onchange = () => save('PATCH', task.id, { done: checkbox.checked }, checkbox);
+  checkbox.onchange = () => save('PATCH', task.id, { done: checkbox.checked });
   for (const button of item.querySelectorAll('button')) {
     button.setAttribute('aria-label', button.title + ' « ' + task.title + ' »');
     button.onclick = () => edit(task, button.classList.contains('remove'));
@@ -65,7 +66,9 @@ function render(tasks) {
   const count = tasks.filter(task => task.done).length;
   $('progress').max = tasks.length || 1;
   $('progress').value = count;
-  $('#count').textContent = count + ' sur ' + tasks.length + (count > 1 ? ' terminées' : ' terminée');
+  $('#count').textContent = tasks.length
+    ? count + ' sur ' + tasks.length + (count > 1 ? ' terminées' : ' terminée')
+    : 'Aucune tâche';
   $('#empty').textContent = 'Liste vide. Ajoutez votre première tâche.';
   $('#empty').hidden = tasks.length > 0;
 }
@@ -103,23 +106,24 @@ async function write(path, method, body) {
   }
 }
 
-async function save(method, id, body, checkbox) {
+async function save(method, id, body) {
   alert.hidden = true;
-  const index = checkbox && [...list.children].indexOf(checkbox.closest('li'));
+  const item = id && $('#task-' + id);
+  const index = item && [...list.children].indexOf(item);
   busy(true);
   try {
     await write('/api/tasks' + (id ? '/' + id : ''), method, body);
     if (!id) add.reset();
   } catch {
-    if (checkbox?.isConnected) checkbox.checked = !checkbox.checked;
+    if (body?.done !== undefined) item.querySelector('input').checked = !body.done;
     alert.textContent = exportCopy
       ? 'Impossible de mettre la liste à jour. Réessayez.'
       : 'Enregistrement non confirmé. Rechargez la page pour vérifier la liste.';
     alert.hidden = false;
   } finally {
     busy(false);
-    if (checkbox) list.children[index]?.querySelector('input').focus();
-    else draft.focus();
+    const target = item && ($('#task-' + id) ?? list.children[index] ?? list.lastElementChild);
+    (target?.querySelector(body?.title ? '.edit' : 'input') ?? draft).focus();
   }
 }
 

@@ -69,6 +69,40 @@ test('the offline API matches Express and each write survives export to native S
   });
 });
 
+test('keep keyboard focus in the list and reopen an empty checklist without reseeding', async () => {
+  const empty = join(dir, 'empty.html');
+  const reused = join(dir, 'reused.html');
+  await offline('demo.html', async page => {
+    const buttons = page.getByRole('button', { name: /^Supprimer «/ });
+    const boxes = page.getByRole('checkbox');
+    await buttons.last().press('Enter');
+    await page.keyboard.press('Escape');
+    assert.equal(await buttons.count(), 6);
+    await rename(page, rows(seed).at(-1).title, 'Lire la météo');
+    assert.ok(await page.locator('li:last-child .edit').evaluate(el => el === document.activeElement));
+    for (let remaining = 5; remaining >= 0; remaining--) {
+      await buttons.last().press('Enter');
+      await page.getByRole('button', { name: 'Supprimer', exact: true }).press('Enter');
+      await boxes.nth(remaining).waitFor({ state: 'detached' });
+      assert.equal(await boxes.count(), remaining);
+      const target = remaining ? boxes.last() : page.getByLabel('Nouvelle tâche');
+      assert.ok(await target.evaluate(el => el === document.activeElement));
+    }
+    await download(page, empty);
+  });
+  assert.deepEqual(contents(empty), []);
+  await offline(empty, async page => {
+    await page.getByText('Aucune tâche').waitFor();
+    await page.getByText(/Liste vide/).waitFor();
+    const draft = page.getByLabel('Nouvelle tâche');
+    await draft.fill('Repartir au lac');
+    await draft.press('Enter');
+    await page.getByRole('checkbox', { name: 'Repartir au lac' }).waitFor();
+    await download(page, reused);
+  });
+  assert.deepEqual(contents(reused), [{ id: 7, title: 'Repartir au lac', done: false }]);
+});
+
 test('export, reopen on a fresh profile, edit, export again and reopen', async () => {
   const returned = process.env.POCKETAPP_RETURNED;
   const inbox = returned ?? process.env.POCKETAPP_INBOX;

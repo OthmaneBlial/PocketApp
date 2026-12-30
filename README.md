@@ -22,6 +22,20 @@ Express runs the
 On the first run the server copies six fictional tasks from `seed.db` into
 `examples/tasks/tasks.sqlite`. Later runs keep your changes.
 
+## Portable routes
+
+The [local adapter](runtime/router.js) calls the same `routes(app, query)`
+function as Express. It registers one handler per `app.get`, `app.post`,
+`app.patch` or `app.delete` call. Paths use literal segments and named
+parameters like `:id`. Handlers read `req.params` and `req.body` (JSON)
+and answer with `res.status(code).json(value)`, `res.json(value)` or
+`res.status(204).end()`. `query(sql, ...values)` runs one prepared SQLite
+statement with positional parameters and returns an array of rows.
+
+Middleware, Node-only APIs and a general-purpose Express server are outside
+the browser adapter. `npm test` runs the same [request scenarios](tests/contract.js)
+on Express and on the adapter with SQLite compiled to WebAssembly.
+
 ## Build the CLI
 
 ```sh

@@ -28,6 +28,11 @@ test "leave existing files untouched on failure" {
         // The assembled document can be larger than any single input.
         let previous = "$BUILD_MARK${std.text.repeat(" ", MAX_INPUT)}"
         std.sys.write_text("build.html", previous)?
+        let oversized = try { source("build.html")?.is_empty() } catch {
+            Invalid { message } => message.contains("16 MiB")
+            _ => ?
+        }
+        assert oversized
         let protected = try { pack("app", "build.html", .Some("returned.db"))? == 0 } catch {
             Invalid { message } => message.contains("refusing to replace")
             _ => ?

@@ -5,7 +5,7 @@ import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { exercise, rows, seed } from './contract.js';
-import { changeList, checkList, removed, rename, title } from './ui.js';
+import { activate, changeList, checkList, removed, rename, title } from './ui.js';
 
 const engine = process.env.POCKETAPP_BROWSER ?? 'chromium';
 const browser = { chromium, firefox, webkit, chrome: chromium }[engine];
@@ -56,9 +56,10 @@ async function offline(file, use) {
 }
 
 async function download(page, file) {
-  const event = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Exporter ma copie' }).click();
-  const copy = await event;
+  const [copy] = await Promise.all([
+    page.waitForEvent('download'),
+    activate(page.getByRole('button', { name: 'Exporter ma copie' }))
+  ]);
   assert.equal(copy.suggestedFilename(), 'pocketapp.html');
   await copy.saveAs(file);
 }

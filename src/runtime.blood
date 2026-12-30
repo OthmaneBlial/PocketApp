@@ -1,0 +1,33 @@
+namespace pocketapp
+
+fn runtime() -> str needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
+    let router = source("runtime/router.js")?
+    let browser = source("runtime/browser.js")?
+    let license = source("node_modules/sql.js/LICENSE")?
+    let sqlite = source("node_modules/sql.js/dist/sql-wasm-browser.js")?
+    let wasm = std.sys.Fs.read_regular_bounded_nofollow("node_modules/sql.js/dist/sql-wasm-browser.wasm", MAX_INPUT)?
+    let compressed = std.enc.base64_str(std.compress.gzip.compress_level(wasm, 9), .Standard)
+
+    let scripts = "<!-- sql.js\n$license\n-->\n"
+    scripts.push("<script id=\"pocketapp-wasm\" type=\"application/gzip\">$compressed</script>\n")
+    scripts.push("<script>$sqlite\n</script>\n")
+    scripts.push("<script type=\"module\">\n$router\n$browser\n")
+    scripts
+}
+
+namespace pocketapp.embed
+
+// Build a second package with the same CLI and a constant runtime instead of file reads.
+pub fn main() -> u8 fails { std.sys.IoError, pocketapp.Invalid } {
+    provide { std.sys.Host } {
+        let out = "build/portable"
+        std.sys.Fs.make_dir_all("$out/src")?
+        for path in ["package.blood", "src/main.blood", "src/pack.blood", "src/snapshot.blood"] {
+            std.sys.Fs.write_atomic("$out/$path", pocketapp.source(path)?)?
+        }
+        let literal = std.text.fmt_quoted(pocketapp.runtime()?).replace("$$", "$$$$")
+        let definition = "namespace pocketapp\nfn runtime() -> str needs { std.sys.Fs } fails { std.sys.IoError, Invalid } { $literal }\n"
+        std.sys.Fs.write_atomic("$out/src/runtime.blood", definition)?
+        0
+    }
+}

@@ -25,11 +25,13 @@ Install [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27) 
 
 ```sh
 npm ci
-blood build --frozen --release
+npm run build
 ./pocketapp pack examples/tasks -o demo.html
 ```
 
-[The CLI](src/main.blood) and [the document builder](src/pack.blood) are written in Blood. The builder reads the application and runtime files directly, encodes the JavaScript modules and SQLite bytes, and writes the HTML atomically. It can replace an earlier build. It refuses to overwrite a browser export or an unrelated file.
+[The CLI](src/main.blood) and [the document builder](src/pack.blood) are written in Blood. The build [embeds the browser runtime and SQLite](src/runtime.blood) in a single native executable. Move `pocketapp` onto your PATH and run `pocketapp pack path/to/app -o demo.html` from any directory. Once built, packing and unpacking require neither Node.js nor the Blood compiler.
+
+The builder encodes the application modules and SQLite bytes and writes the HTML atomically. It can replace an earlier build. It refuses to overwrite a browser export or an unrelated file. For development, `blood build --frozen --release` produces a CLI that reads the runtime files from the repository root on every pack.
 
 ## Get the database back
 
@@ -67,7 +69,7 @@ PocketApp packs apps that follow [the example layout](examples/tasks). It reads 
 | [routes.js](examples/tasks/routes.js) | A browser-compatible module exporting `routes(app, query)` |
 | [seed.db](examples/tasks/seed.db) | Default SQLite 3 file, including schema and data. An explicit `--db` replaces this input. |
 
-The builder adds `runtime/router.js`, `runtime/browser.js`, `node_modules/sql.js/LICENSE`, and the `sql-wasm-browser.js` and `sql-wasm-browser.wasm` files from `node_modules/sql.js/dist/`. Blood compresses WebAssembly with gzip. The browser decompresses it in memory without fetching a separate file. The default build skips the live server database, `server.js`, environment files, and all other application files.
+The portable CLI embeds `runtime/router.js`, `runtime/browser.js`, `node_modules/sql.js/LICENSE`, and the `sql-wasm-browser.js` and `sql-wasm-browser.wasm` files from `node_modules/sql.js/dist/` at build time. Blood compresses WebAssembly with gzip. The browser decompresses it in memory without fetching a separate file. The default build skips the live server database, `server.js`, environment files, and all other application files.
 
 To adapt another small app, keep the exact `<!doctype html>`, `<head>`, stylesheet link and module script from the example. Keep the two JavaScript modules self-contained. The builder does not resolve imports or remote assets. Use regular files up to 16 MiB each and a closed SQLite snapshot without a pending journal or WAL. The whole database fits in browser memory for this example.
 

@@ -1,15 +1,31 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, readFileSync, rmSync, rmdirSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { serve } from '../examples/tasks/server.js';
 import { rows, seed } from './contract.js';
 
 const cli = resolve(process.platform === 'win32' ? 'pocketapp.exe' : 'pocketapp');
+
+test('a relocated binary builds the same file with no runtime assets or tools in its working directory', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'pocketapp standalone '));
+  const binary = join(cwd, basename(cli));
+  const output = join(cwd, 'demo.html');
+  t.after(() => {
+    rmSync(binary, { force: true });
+    rmSync(output, { force: true });
+    rmdirSync(cwd);
+  });
+  copyFileSync(cli, binary);
+  execFileSync(binary, ['pack', resolve('examples/tasks'), '-o', 'demo.html'], {
+    cwd, env: { ...process.env, PATH: '' }
+  });
+  assert.deepEqual(readFileSync(output), readFileSync('demo.html'));
+});
 
 test('the compressed browser engine expands to the pinned SQLite WebAssembly', () => {
   const html = readFileSync('demo.html', 'utf8');

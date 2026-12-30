@@ -33,8 +33,11 @@ jobs:
           blood check --frozen
           blood lint --frozen
           blood test --frozen --release
-          blood build --frozen --release
+          blood build --frozen --release -o build-dev
+          ./build-dev pack examples/tasks -o dev.html
+          npm run build
           ./pocketapp pack examples/tasks -o demo.html
+          cmp dev.html demo.html
           git diff --exit-code -- demo.html
       - name: Compare Express and the offline file
         run: |

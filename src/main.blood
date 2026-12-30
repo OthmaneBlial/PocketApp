@@ -3,7 +3,7 @@ namespace pocketapp
 pub fn main() -> u8 fails { std.sys.IoError } {
     provide { std.sys.Host } {
         let args = std.os.args()
-        let usage = "Usage: pocketapp pack APP [--db SNAPSHOT] -o OUTPUT.html\n       pocketapp unpack COPY.html -o NEW.sqlite\n\nSNAPSHOT may be a closed SQLite file or a PocketApp .html copy."
+        let usage = "Usage: pocketapp pack APP [--db SNAPSHOT] -o OUTPUT.html\n       pocketapp unpack COPY.html -o NEW.sqlite\n\nSNAPSHOT may be a closed SQLite file or a PocketApp .html copy.\nUse a new output path with --db or unpack."
         if args.len() == 1 && args[0] == "--help" {
             std.sys.Stdio.write_out("$usage\n")?
             return 0

@@ -70,24 +70,21 @@ fn document(app: str, db: Option<str> = .None) -> str needs { std.sys.Fs } fails
 }
 
 fn pack(app: str, output: str, db: Option<str> = .None) -> u64 needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
-    if std.sys.Fs.exists(output)? {
+    let replace = std.sys.Fs.exists(output)?
+    if replace {
         let fd = std.sys.Fs.open(output, .ReadNonBlockNoFollow)?
         defer std.sys.Fs.close_quiet(move fd)
         let prefix = std.bytes.Bytes.new()
-        if std.sys.Fs.stat_fd(fd)?.kind != .File ||
+        if db.is_some() || std.sys.Fs.stat_fd(fd)?.kind != .File ||
             std.sys.Fs.read_at(fd, 0, BUILD_MARK.len(), mut prefix)? != BUILD_MARK.len() ||
             !std.bytes.eq(prefix, BUILD_MARK) {
-            fail Invalid { message: "$output: refusing to replace a file other than a PocketApp seed build" }
+            fail Invalid { message: "$output: refusing to replace an existing file. Only a seed build can replace another seed build." }
         }
     }
     let html = document(app, db)?
-    let file = std.sys.AtomicFile.create(output, if db.is_some() { 0o600 } else { 0o644 })?
-    try { file.write_all(html)? } catch {
-        error => {
-            std.sys.AtomicFile.abort(move file)
-            fail error
-        }
+    if !replace {
+        return write_new(output, html, if db.is_some() { 0o600 } else { 0o644 })?
     }
-    std.sys.AtomicFile.commit(move file)?
+    std.sys.Fs.write_atomic(output, html)?
     html.len()
 }

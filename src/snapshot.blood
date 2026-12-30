@@ -41,13 +41,16 @@ fn snapshot(html: str) -> Vec<u8> fails { Invalid } {
     bytes
 }
 
-fn unpack(input: str, output: str) -> u64 needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
-    check_sidecars(output)?
-    let bytes = snapshot(source(input, MAX_COPY)?)?
-    // Link the finished file exclusively so a returning copy cannot clobber a live database.
-    let file = std.sys.AtomicFile.create(output, 0o600)?
+fn write_new(output: str, bytes: [u8], mode: u32 = 0o600) -> u64 needs { std.sys.Fs } fails { std.sys.IoError } {
+    let file = std.sys.AtomicFile.create(output, mode)?
     defer std.sys.AtomicFile.abort(move file)
     file.write_all(bytes)?
-    std.sys.Fs.link_os(file.temp_path(), std.path.OsPath.from_str(output))?
-    bytes.len()
+    // Check exclusivity when publishing, even if another pack finished during assembly.
+    let options = std.sys.CopyOptions { overwrite: .FailIfExists }
+    std.sys.Fs.copy_file_with(file.temp_path().to_str_lossy(), output, options)?
+}
+
+fn unpack(input: str, output: str) -> u64 needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
+    check_sidecars(output)?
+    write_new(output, snapshot(source(input, MAX_COPY)?)?)?
 }

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
+import { promisify } from 'node:util';
 import { gunzipSync } from 'node:zlib';
 import { serve } from '../examples/tasks/server.js';
 import { rows, seed } from './contract.js';
@@ -26,6 +27,22 @@ test('a relocated binary builds the same file with no runtime assets or tools in
     cwd, env: { ...process.env, PATH: '' }
   });
   assert.deepEqual(readFileSync(output), readFileSync('demo.html'));
+});
+
+test('only one concurrent snapshot can claim a new output name', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'pocketapp snapshots '));
+  const output = join(dir, 'shared.html');
+  t.after(() => {
+    rmSync(output, { force: true });
+    rmdirSync(dir);
+  });
+  const run = promisify(execFile);
+  const write = () => run(cli, ['pack', 'examples/tasks', '--db', 'demo.html', '-o', output]);
+  const results = await Promise.allSettled(Array.from({ length: 8 }, write));
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  assert.equal(results.filter(result => result.reason?.code === 1).length, 7);
+  const expected = readFileSync('demo.html', 'utf8').replace('PocketApp seed build', 'PocketApp snapshot');
+  assert.ok(readFileSync(output, 'utf8') === expected);
 });
 
 test('the compressed browser engine expands to the pinned SQLite WebAssembly', () => {

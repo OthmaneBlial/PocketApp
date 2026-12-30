@@ -38,7 +38,7 @@ npm run build
 
 [The CLI](src/main.blood) and [the document builder](src/pack.blood) are written in Blood. The build [embeds the browser runtime and SQLite](src/runtime.blood) in a single native executable. Move `pocketapp` onto your PATH and run `pocketapp pack path/to/app -o demo.html` from any directory. Once built, packing and unpacking require neither Node.js nor the Blood compiler.
 
-The builder encodes the application modules and SQLite bytes and writes the HTML atomically. Only a file marked as a **seed build** can be replaced. Browser downloads, Express exports, explicit `--db` snapshots and older builds are protected. Use a new output name for each version of your data.
+The builder encodes the application modules and SQLite bytes and writes the HTML atomically. Only a **seed build** can replace another seed build. Use a new output name with `--db` and `unpack`. If two processes try to write snapshots to the same path, only one can succeed.
 
 For development, `blood build --frozen --release` produces a CLI that reads the runtime files from the repository root on every pack.
 
@@ -56,7 +56,7 @@ Extract the SQLite file from a downloaded copy without running any of the HTML o
 ./pocketapp unpack pocketapp.html -o returned.sqlite
 ```
 
-[The extractor](src/snapshot.blood) reads a single database block, checks the base64 and [SQLite header and page layout](https://www.sqlite.org/fileformat2.html), and writes the original bytes. Use a new `.sqlite` or `.db` path on a filesystem that supports hard links. Input HTML is limited to 128 MiB. Treat returned databases as untrusted data.
+[The extractor](src/snapshot.blood) reads a single database block, checks the base64 and [SQLite header and page layout](https://www.sqlite.org/fileformat2.html), and writes the original bytes. Use a new `.sqlite` or `.db` path. Input HTML is limited to 128 MiB. Treat returned databases as untrusted data.
 
 To keep working on a trusted Tasks copy in Express, run `npm start -- returned.sqlite`. Changes go into that database. Stop the server, then pack the updated data with the current application code.
 

@@ -2,16 +2,23 @@
 
 **Send a full-stack app as a single HTML file. Open it offline, edit the data, and send it back.**
 
+PocketApp is a Blood CLI that packs an Express app and its SQLite database. The recipient only needs a browser.
+
 ## Try it in a minute
 
 1. Open [demo.html](demo.html) on GitHub and click **Download raw file** (the down arrow).
-2. Disconnect from the network and double-click the downloaded file. Use a modern browser with JavaScript, WebAssembly and `DecompressionStream`.
+2. Disconnect from the network and double-click the file to open the travel checklist.
 3. Enter a task and click **Ajouter**. Rename it with the pencil, check it off, or delete another task with the bin.
 4. Click **Exporter ma copie** and check your downloads for `pocketapp.html`. Open that file on another computer. You can edit the list and export it again.
 
 **Export before you close or reload.** Edits live in the tab until you download a copy. The original file stays unchanged. Each copy is independent.
 
-[![The offline travel checklist with six tasks, an add field, and the Exporter ma copie button](docs/tasks.png)](demo.html)
+<a href="demo.html">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/tasks.png">
+    <img src="docs/roundtrip.gif" alt="Add Pack binoculars offline, export the HTML, check the task in a fresh profile and reopen the checked copy.">
+  </picture>
+</a>
 
 ## Bring two offline copies together
 
@@ -77,7 +84,7 @@ PocketApp packs apps that follow [the example layout](examples/tasks). It reads 
 | [routes.js](examples/tasks/routes.js) | A browser-compatible module exporting `routes(app, query)` |
 | [seed.db](examples/tasks/seed.db) | Default SQLite 3 file, including schema and data. `--db` accepts a SQLite file or the database from a PocketApp `.html` file. |
 
-The portable CLI embeds `runtime/router.js`, `runtime/browser.js`, `node_modules/sql.js/LICENSE`, and the `sql-wasm-browser.js` and `sql-wasm-browser.wasm` files from `node_modules/sql.js/dist/` at build time. Blood compresses WebAssembly with gzip. The browser decompresses it in memory without fetching a separate file. The default build skips the live server database, `server.js`, environment files, and all other application files.
+The portable CLI embeds `runtime/router.js`, `runtime/browser.js`, `node_modules/sql.js/LICENSE`, and the `sql-wasm-browser.js` and `sql-wasm-browser.wasm` files from `node_modules/sql.js/dist/` at build time. Blood compresses WebAssembly with gzip. Opening the HTML requires JavaScript, WebAssembly and `DecompressionStream` so the browser can decompress the engine in memory. The default build skips the live server database, `server.js`, environment files, and all other application files.
 
 To adapt another small app, keep the exact `<!doctype html>`, `<head>`, stylesheet link and module script from the example. Reserve the IDs `pocketapp-db` and `pocketapp-wasm` for the runtime. Keep the two JavaScript modules self-contained. The builder does not resolve imports or remote assets. Use regular files up to 16 MiB each and a closed SQLite snapshot without a pending journal or WAL. The whole database fits in browser memory for this example.
 

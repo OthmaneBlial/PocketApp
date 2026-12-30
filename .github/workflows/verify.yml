@@ -42,7 +42,7 @@ jobs:
       - name: Compare Express and the offline file
         run: |
           npx playwright install --with-deps chromium
-          npm test
+          node --test tests/*.test.js
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: edited-copy
@@ -74,3 +74,40 @@ jobs:
           npm ci --ignore-scripts
           npx playwright install firefox
           node --test tests/offline.test.js tests/compare.test.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-copy
+          path: build/firefox/returned/pocketapp.html
+          if-no-files-found: error
+          retention-days: 1
+
+  reopen:
+    name: Open the Windows export on macOS with WebKit
+    needs: receive
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-copy
+          path: build/inbox
+      - name: Edit offline, export a third generation and reopen it
+        env:
+          POCKETAPP_BROWSER: webkit
+          POCKETAPP_RETURNED: build/inbox/pocketapp.html
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install webkit
+          node --test tests/offline.test.js tests/compare.test.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-copy
+          path: build/webkit/returned/pocketapp.html
+          if-no-files-found: error
+          retention-days: 1

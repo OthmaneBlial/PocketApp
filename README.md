@@ -115,4 +115,4 @@ npm test
 
 The [shared scenarios](tests/contract.js) compare status codes, JSON and database state on Express, the local adapter and the packed page. Tests read SQLite snapshots with the native driver and run `PRAGMA integrity_check`. The [browser tests](tests/offline.test.js) open `file://` in fresh offline profiles, check for external requests, and reopen two generations of downloads.
 
-[CI](.github/workflows/verify.yml) also rebuilds `demo.html` byte for byte. Chromium on Linux exports a modified copy. A separate Windows runner opens that download in Firefox, edits it, exports again and checks the result.
+[CI](.github/workflows/verify.yml) also rebuilds `demo.html` byte for byte and passes the actual downloads between three machines. Chromium on Linux exports a modified copy. Firefox on Windows edits that file and exports it again. WebKit on macOS opens the Windows download, makes a third edit, exports and reopens it. All three also [test reconciling independent copies](tests/compare.test.js).

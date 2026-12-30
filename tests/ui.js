@@ -28,8 +28,8 @@ export async function changeList(page) {
   await checkList(page);
 }
 
-export async function checkList(page) {
-  assert.equal(await page.getByRole('checkbox', { name: title }).isChecked(), true);
+export async function checkList(page, expected = title) {
+  assert.equal(await page.getByRole('checkbox', { name: expected }).isChecked(), true);
   assert.equal(await page.getByRole('checkbox', { name: removed }).count(), 0);
   assert.equal(await page.getByRole('checkbox').count(), 6);
   assert.equal(await page.evaluate(() => window.injected), undefined);

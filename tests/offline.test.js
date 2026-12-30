@@ -70,11 +70,16 @@ test('the offline API matches Express and each write survives export to native S
 });
 
 test('export, reopen on a fresh profile, edit, export again and reopen', async () => {
-  const first = process.env.POCKETAPP_INBOX ?? join(dir, 'sent', 'pocketapp.html');
+  const returned = process.env.POCKETAPP_RETURNED;
+  const inbox = returned ?? process.env.POCKETAPP_INBOX;
+  const first = inbox ?? join(dir, 'sent', 'pocketapp.html');
   const second = join(dir, 'returned', 'pocketapp.html');
+  const compass = 'Acheter une boussole 🧭';
+  const previous = returned ? compass : title;
+  const next = returned ? 'Tester la boussole au bord du lac' : compass;
   const expected = rows(seed).filter(task => task.title !== removed);
-  expected.push({ id: 7, title, done: true });
-  if (!process.env.POCKETAPP_INBOX) {
+  expected.push({ id: 7, title: previous, done: true });
+  if (!inbox) {
     await offline('demo.html', async page => {
       await changeList(page);
       await page.getByLabel('Nouvelle tâche').fill('Unsubmitted draft');
@@ -84,15 +89,14 @@ test('export, reopen on a fresh profile, edit, export again and reopen', async (
   assert.deepEqual(contents(first), expected);
   assert.ok(!snapshot(first).includes(removed));
   const html = readFileSync(first, 'utf8');
-  assert.ok(!html.includes(title) && !html.includes('Unsubmitted draft'));
-  const next = 'Acheter une boussole 🧭';
+  assert.ok(!html.includes(previous) && !html.includes('Unsubmitted draft'));
   const keys = page => page.evaluate(async () =>
     Object.keys(await (await window.pocketapp.request('/api/task-map')).json()));
   let firstKeys;
   await offline(first, async page => {
-    await checkList(page);
+    await checkList(page, previous);
     firstKeys = await keys(page);
-    await rename(page, title, next);
+    await rename(page, previous, next);
     await download(page, second);
   });
   assert.deepEqual(contents(first), expected);

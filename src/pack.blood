@@ -51,6 +51,9 @@ fn document(app: str, db: Option<str> = .None) -> str needs { std.sys.Fs } fails
     if std.text.ascii_lower_str(css).contains("</style") {
         fail Invalid { message: "$dir/app.css: cannot inline a closing style tag" }
     }
+    if html.contains(DB_TAG) || css.contains(DB_TAG) {
+        fail Invalid { message: "$dir: reserved PocketApp database tag in the page or stylesheet" }
+    }
 
     let seed = database(db ?? "$app/seed.db")?
     let routes = module_url(source("$app/routes.js")?)
@@ -59,10 +62,11 @@ fn document(app: str, db: Option<str> = .None) -> str needs { std.sys.Fs } fails
     scripts.push(runtime()?)
     scripts.push("await start('$routes', '$client');\n</script>")
     let header = if db.is_none() { BUILD_MARK } else { "<!doctype html>\n<!-- PocketApp snapshot -->" }
+    // Insert arbitrary CSS last so a script example in a comment stays literal.
     html.replace("<!doctype html>", header)
         .replace("<head>", "<head>\n  $POLICY")
-        .replace(STYLES, "<style>\n$css</style>")
         .replace(CLIENT, scripts)
+        .replace(STYLES, "<style>\n$css</style>")
 }
 
 fn pack(app: str, output: str, db: Option<str> = .None) -> u64 needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {

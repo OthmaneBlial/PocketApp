@@ -36,6 +36,13 @@ test "leave existing files untouched on failure" {
         }
         assert duplicate
         assert std.sys.Fs.stat("build.html")?.len == previous.len()
+        std.sys.write_text("app/public/index.html", "<!doctype html><head>$STYLES$CLIENT")?
+        std.sys.write_text("app/public/app.css", "/* $DB_TAG */")?
+        let reserved = try { document("app")?.is_empty() } catch {
+            Invalid { message } => message.contains("reserved")
+            _ => ?
+        }
+        assert reserved
     }
 }
 

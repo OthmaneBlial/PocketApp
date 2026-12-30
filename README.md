@@ -79,7 +79,9 @@ PocketApp packs apps that follow [the example layout](examples/tasks). It reads 
 
 The portable CLI embeds `runtime/router.js`, `runtime/browser.js`, `node_modules/sql.js/LICENSE`, and the `sql-wasm-browser.js` and `sql-wasm-browser.wasm` files from `node_modules/sql.js/dist/` at build time. Blood compresses WebAssembly with gzip. The browser decompresses it in memory without fetching a separate file. The default build skips the live server database, `server.js`, environment files, and all other application files.
 
-To adapt another small app, keep the exact `<!doctype html>`, `<head>`, stylesheet link and module script from the example. Keep the two JavaScript modules self-contained. The builder does not resolve imports or remote assets. Use regular files up to 16 MiB each and a closed SQLite snapshot without a pending journal or WAL. The whole database fits in browser memory for this example.
+To adapt another small app, keep the exact `<!doctype html>`, `<head>`, stylesheet link and module script from the example. Reserve the IDs `pocketapp-db` and `pocketapp-wasm` for the runtime. Keep the two JavaScript modules self-contained. The builder does not resolve imports or remote assets. Use regular files up to 16 MiB each and a closed SQLite snapshot without a pending journal or WAL. The whole database fits in browser memory for this example.
+
+The [independent inventory test](tests/portable.test.js) builds a second application with its own schema, two route parameters and a different interface. It checks which files travel, compares an update with Express and opens the exported copy offline.
 
 **Share carefully.** The HTML contains executable code and the entire unencrypted SQLite file. Anyone with a copy can read both. Only open trusted files and use a database prepared for sharing.
 

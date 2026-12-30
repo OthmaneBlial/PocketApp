@@ -29,7 +29,7 @@ export async function exercise(send, readRows) {
     }
     const result = await send('/api/tasks' + path, options);
     assert.deepEqual(result, { status, body: expected }, method + ' ' + path);
-    assert.deepEqual(await readRows(), tasks, 'SQLite after ' + method + ' ' + path);
+    assert.deepEqual(await readRows(method, status), tasks, 'SQLite after ' + method + ' ' + path);
   }
 
   await check('GET', '', 200, tasks);

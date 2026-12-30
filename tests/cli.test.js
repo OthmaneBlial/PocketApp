@@ -5,10 +5,18 @@ import { mkdtempSync, readFileSync, rmSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
 import { serve } from '../examples/tasks/server.js';
 import { rows, seed } from './contract.js';
 
 const cli = resolve(process.platform === 'win32' ? 'pocketapp.exe' : 'pocketapp');
+
+test('the compressed browser engine expands to the pinned SQLite WebAssembly', () => {
+  const html = readFileSync('demo.html', 'utf8');
+  const [, wasm] = html.match(/<script id="pocketapp-wasm" type="application\/gzip">([^<]+)<\/script>/);
+  assert.deepEqual(gunzipSync(Buffer.from(wasm, 'base64')),
+    readFileSync('node_modules/sql.js/dist/sql-wasm-browser.wasm'));
+});
 
 test('unpack, continue in Express, then repack with the same SQLite bytes', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'pocketapp test '));

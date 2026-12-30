@@ -7,15 +7,21 @@ function encode(bytes) {
   return btoa(binary);
 }
 
+function decode(text) {
+  return Uint8Array.fromBase64
+    ? Uint8Array.fromBase64(text)
+    : Uint8Array.from(atob(text), char => char.charCodeAt(0));
+}
+
 async function openFile(routes) {
   // Keep the unrendered document so edits and form fields never become HTML.
   const template = document.documentElement.cloneNode(true);
   const snapshot = template.querySelector('#pocketapp-db');
-  const bytes = Uint8Array.fromBase64
-    ? Uint8Array.fromBase64(snapshot.textContent)
-    : Uint8Array.from(atob(snapshot.textContent), char => char.charCodeAt(0));
-  const SQL = await initSqlJs();
-  const db = new SQL.Database(bytes);
+  const wasm = decode(template.querySelector('#pocketapp-wasm').textContent);
+  const stream = new Blob([wasm]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const wasmBinary = new Uint8Array(await new Response(stream).arrayBuffer());
+  const SQL = await initSqlJs({ wasmBinary });
+  const db = new SQL.Database(decode(snapshot.textContent));
   if (db.exec('PRAGMA quick_check')[0].values[0][0] !== 'ok') {
     throw new Error('Invalid SQLite snapshot');
   }

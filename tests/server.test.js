@@ -45,6 +45,41 @@ test('Express responses agree with the database after every request and restart'
   assert.equal(rows(seed).length, 6);
 });
 
+test('a failed refresh after a confirmed write does not invite a second submission', async t => {
+  const app = await start(t);
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  await page.goto(app.url);
+  await page.getByRole('checkbox').first().waitFor();
+  const draft = page.getByLabel('Nouvelle tâche');
+  await draft.fill('Emporter la carte');
+  await page.route('**/api/tasks', route =>
+    route.request().method() === 'GET' ? route.abort() : route.continue());
+  await page.getByRole('button', { name: 'Ajouter' }).click();
+  const warning = page.getByRole('alert');
+  await warning.waitFor();
+  assert.equal(rows(app.filename).at(-1).title, 'Emporter la carte');
+  assert.match(await warning.innerText(), /enregistrée sur le serveur/);
+  assert.equal(await draft.inputValue(), '');
+  await page.unroute('**/api/tasks');
+  await page.reload();
+  await page.getByRole('checkbox', { name: 'Emporter la carte' }).waitFor();
+  assert.equal(await page.getByRole('checkbox').count(), 7);
+
+  await page.route('**/api/tasks', async route => {
+    await route.fetch();
+    await route.abort();
+  }, { times: 1 });
+  await draft.fill('Réserver un kayak');
+  await draft.press('Enter');
+  await warning.waitFor();
+  assert.match(await warning.innerText(), /non confirmé/);
+  assert.equal(await draft.inputValue(), 'Réserver un kayak');
+  assert.equal(rows(app.filename).at(-1).title, 'Réserver un kayak');
+});
+
 test('export from mobile Express, stop the server, edit offline and export again', async t => {
   const app = await start(t);
   const browser = await chromium.launch();

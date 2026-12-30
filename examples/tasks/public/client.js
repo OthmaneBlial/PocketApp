@@ -93,7 +93,14 @@ async function write(path, method, body) {
     notice.textContent = 'Modifications en mémoire. Exportez votre copie avant de fermer.';
     window.addEventListener('beforeunload', warn);
   } else notice.textContent = hint;
-  await load();
+  try {
+    await load();
+  } catch {
+    alert.textContent = exportCopy
+      ? 'Modification enregistrée en mémoire. Exportez la copie et ouvrez-la pour actualiser la liste.'
+      : 'Modification enregistrée sur le serveur. Rechargez la page pour actualiser la liste.';
+    alert.hidden = false;
+  }
 }
 
 async function save(method, id, body, checkbox) {
@@ -105,7 +112,9 @@ async function save(method, id, body, checkbox) {
     if (!id) add.reset();
   } catch {
     if (checkbox?.isConnected) checkbox.checked = !checkbox.checked;
-    alert.textContent = 'Impossible de mettre la liste à jour. Réessayez.';
+    alert.textContent = exportCopy
+      ? 'Impossible de mettre la liste à jour. Réessayez.'
+      : 'Enregistrement non confirmé. Rechargez la page pour vérifier la liste.';
     alert.hidden = false;
   } finally {
     busy(false);

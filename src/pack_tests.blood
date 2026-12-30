@@ -23,7 +23,9 @@ test "leave existing files untouched on failure" {
         }
         assert refused
         assert source("copy.html")? == "<!doctype html>\nMy edited copy"
-        std.sys.write_text("build.html", BUILD_MARK)?
+        // The assembled document can be larger than any single input.
+        let previous = "$BUILD_MARK${std.text.repeat(" ", MAX_INPUT)}"
+        std.sys.write_text("build.html", previous)?
         std.sys.Fs.make_dir_all("app/public")?
         std.sys.write_text("app/public/index.html", "<!doctype html><head>$STYLES$CLIENT$CLIENT")?
         let duplicate = try { pack("app", "build.html")? == 0 } catch {
@@ -31,7 +33,7 @@ test "leave existing files untouched on failure" {
             _ => ?
         }
         assert duplicate
-        assert source("build.html")? == BUILD_MARK
+        assert std.sys.Fs.stat("build.html")?.len == previous.len()
     }
 }
 

@@ -6,6 +6,7 @@
     "node": ">=24.2.0"
   },
   "scripts": {
+    "prestart": "blood build --frozen --release",
     "start": "node examples/tasks/server.js",
     "pretest": "blood build --frozen --release",
     "test": "node --test tests/*.test.js"

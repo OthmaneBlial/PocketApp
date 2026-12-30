@@ -72,11 +72,14 @@ async function load() {
   render(await response.json());
 }
 
+function busy(value) {
+  list.inert = draft.readOnly = download.disabled = $('#add button').disabled = value;
+}
+
 async function save(method, id, body, checkbox) {
   alert.hidden = true;
   const index = checkbox && [...list.children].indexOf(checkbox.closest('li'));
-  list.inert = true;
-  draft.readOnly = download.disabled = $('#add button').disabled = true;
+  busy(true);
   try {
     const options = { method };
     if (body) {
@@ -89,15 +92,14 @@ async function save(method, id, body, checkbox) {
     if (exportCopy) {
       notice.textContent = 'Modifications en mémoire. Exportez votre copie avant de fermer.';
       window.addEventListener('beforeunload', warn);
-    }
+    } else notice.textContent = hint;
     await load();
   } catch {
     if (checkbox?.isConnected) checkbox.checked = !checkbox.checked;
     alert.textContent = 'Impossible de mettre la liste à jour. Réessayez.';
     alert.hidden = false;
   } finally {
-    list.inert = false;
-    draft.readOnly = download.disabled = $('#add button').disabled = false;
+    busy(false);
     if (checkbox) list.children[index]?.querySelector('input').focus();
     else draft.focus();
   }
@@ -108,20 +110,34 @@ add.onsubmit = event => {
   save('POST', null, { title: draft.value });
 };
 
-download.onclick = () => {
+async function serverCopy() {
+  const result = await fetch('/api/export', { method: 'POST', headers: { 'X-PocketApp': 'export' } });
+  if (!result.ok) throw new Error('Export impossible');
+  return result.blob();
+}
+
+download.onclick = async () => {
+  busy(true);
   try {
-    exportCopy();
+    const blob = exportCopy ? exportCopy() : await serverCopy();
+    const link = document.createElement('a');
+    link.download = 'pocketapp.html';
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     window.removeEventListener('beforeunload', warn);
     notice.textContent = 'Export lancé. Vérifiez vos téléchargements avant de fermer cet onglet.';
   } catch {
     notice.textContent = 'Échec de l’export. Gardez cet onglet ouvert et réessayez.';
+  } finally {
+    busy(false);
   }
 };
 
 try {
   await load();
   $('#add button').disabled = false;
-  download.hidden = !exportCopy;
+  download.hidden = false;
 } catch {
   $('#empty').textContent = 'Impossible d’ouvrir la liste. Vérifiez le fichier ou le serveur.';
 }

@@ -2,58 +2,12 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { pathToFileURL } from 'node:url';
-import { chromium, firefox, webkit } from 'playwright';
 import { exercise, rows, seed } from './contract.js';
-import { activate, changeList, checkList, removed, rename, title } from './ui.js';
+import { changeList, checkList, removed, rename, title } from './ui.js';
+import { contents, download, engine, offline, snapshot } from './browser.js';
 
-const engine = process.env.POCKETAPP_BROWSER ?? 'chromium';
-const browser = { chromium, firefox, webkit, chrome: chromium }[engine];
 const dir = join('build', engine);
 mkdirSync(dir, { recursive: true });
-
-function snapshot(html) {
-  const match = readFileSync(html, 'utf8').match(/<script id="pocketapp-db" type="application\/octet-stream">([^<]+)<\/script>/);
-  assert.ok(match, 'Missing embedded SQLite database');
-  return Buffer.from(match[1], 'base64');
-}
-
-function contents(html) {
-  const db = join(dir, 'snapshot.sqlite');
-  writeFileSync(db, snapshot(html));
-  return rows(db);
-}
-
-async function offline(file, use) {
-  const url = pathToFileURL(file).href;
-  const context = await browser.launchPersistentContext('', {
-    channel: engine === 'chrome' ? 'chrome' : undefined,
-    offline: true,
-    acceptDownloads: true
-  });
-  const errors = [];
-  try {
-    const page = context.pages()[0];
-    page.setDefaultTimeout(10000);
-    context.on('request', request => {
-      const href = request.url();
-      if (href !== url && !/^(data:|blob:)/.test(href)) errors.push(href);
-    });
-    page.on('websocket', socket => errors.push(socket.url()));
-    page.on('pageerror', error => errors.push(error.message));
-    page.on('console', message => {
-      if (message.type() === 'error') errors.push(message.text());
-    });
-    await page.goto(url);
-    assert.equal(await page.evaluate(() => navigator.onLine), false);
-    await page.locator('#export:visible, [role=alert]:visible').first().waitFor();
-    await use(page);
-    assert.deepEqual(errors, [], 'Unexpected requests or browser errors');
-    console.log(engine, file, 'offline, no external requests or page errors');
-  } finally {
-    await context.close();
-  }
-}
 
 test('a damaged SQLite page stops startup before edits or export', async () => {
   const file = join(dir, 'damaged.html');
@@ -66,15 +20,6 @@ test('a damaged SQLite page stops startup before edits or export', async () => {
     assert.equal(await page.getByRole('button').count(), 0);
   });
 });
-
-async function download(page, file) {
-  const [copy] = await Promise.all([
-    page.waitForEvent('download'),
-    activate(page.getByRole('button', { name: 'Exporter ma copie' }))
-  ]);
-  assert.equal(copy.suggestedFilename(), 'pocketapp.html');
-  await copy.saveAs(file);
-}
 
 test('the offline API matches Express and each write survives export to native SQLite', async () => {
   const file = join(dir, 'api.html');

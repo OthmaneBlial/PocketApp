@@ -43,7 +43,9 @@ To keep working on a trusted Tasks copy in Express, run `npm start -- returned.s
 
 ## Run the same app on Express
 
-After `npm ci`, run `npm start` and open [the app](http://127.0.0.1:3000/) or [the JSON API](http://127.0.0.1:3000/api/tasks). The [server](examples/tasks/server.js) copies the six fictional tasks in `seed.db` to `examples/tasks/tasks.sqlite` on first use. Later runs keep your edits there.
+After `npm ci`, run `npm start` and open [the app](http://127.0.0.1:3000/) or [the JSON API](http://127.0.0.1:3000/api/tasks). This builds the Blood CLI and starts [Express](examples/tasks/server.js) on loopback. On first use it copies the six fictional tasks in `seed.db` to `examples/tasks/tasks.sqlite`. Later runs keep your edits there.
+
+Click **Exporter ma copie** on the server to take the list offline. The server uses SQLite's [VACUUM INTO](https://www.sqlite.org/lang_vacuum.html#vacuuminto) to take a consistent snapshot, then calls the same Blood CLI to pack it. You can stop Express as soon as the download finishes. Later edits on the server and in the file are independent.
 
 Both modes run [the same route handlers and SQL](examples/tasks/routes.js). Express receives HTTP requests and uses Node's built-in SQLite driver. In the file, the [local adapter](runtime/router.js) dispatches requests in memory and runs SQLite through [sql.js](https://github.com/sql-js/sql.js). The [export code](runtime/browser.js) inserts the current database into a clean copy of the page, so task text and unfinished form fields never become HTML markup.
 

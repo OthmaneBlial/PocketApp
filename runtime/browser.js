@@ -25,12 +25,7 @@ async function openFile(routes) {
     snapshot.textContent = encode(db.export());
     // sql.js reopens the database on export and resets connection pragmas.
     db.run('PRAGMA secure_delete = ON');
-    const blob = new Blob(['<!doctype html>\n', template.outerHTML], { type: 'text/html;charset=utf-8' });
-    const link = document.createElement('a');
-    link.download = 'pocketapp.html';
-    link.href = URL.createObjectURL(blob);
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    return new Blob(['<!doctype html>\n', template.outerHTML], { type: 'text/html;charset=utf-8' });
   }
 
   return { request: createRequest(routes, db), exportCopy };

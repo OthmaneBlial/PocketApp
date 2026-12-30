@@ -1,10 +1,32 @@
 import express from 'express';
+import { execFile } from 'node:child_process';
 import { constants, copyFileSync, existsSync, statSync } from 'node:fs';
+import { mkdtemp, readFile, rm, rmdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { routes } from './routes.js';
 
 const seed = new URL('./seed.db', import.meta.url);
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const cli = join(root, process.platform === 'win32' ? 'pocketapp.exe' : 'pocketapp');
+
+async function exportCopy(db) {
+  const dir = await mkdtemp(join(tmpdir(), 'pocketapp-'));
+  const snapshot = join(dir, 'tasks.sqlite');
+  const output = join(dir, 'pocketapp.html');
+  try {
+    db.prepare('VACUUM INTO ?').run(snapshot);
+    await promisify(execFile)(cli, ['pack', 'examples/tasks', '--db', snapshot, '-o', output], { cwd: root });
+    return await readFile(output);
+  } finally {
+    await rm(snapshot, { force: true });
+    await rm(output, { force: true });
+    await rmdir(dir);
+  }
+}
 
 export function serve(filename, port) {
   if (!existsSync(filename)) copyFileSync(seed, filename, constants.COPYFILE_EXCL);
@@ -21,8 +43,17 @@ export function serve(filename, port) {
     throw error;
   }
   const app = express();
+  app.use((req, res, next) => {
+    if (!['localhost', '127.0.0.1'].includes(req.hostname)) return res.sendStatus(403);
+    next();
+  });
   app.use(express.json());
   routes(app, (sql, ...values) => db.prepare(sql).all(...values));
+  app.post('/api/export', async (req, res) => {
+    if (req.get('X-PocketApp') !== 'export') return res.sendStatus(403);
+    const bytes = await exportCopy(db);
+    res.set('Cache-Control', 'no-store').attachment('pocketapp.html').send(bytes);
+  });
   app.use('/api', (req, res) => res.status(404).json({ error: 'Route not found' }));
   app.use(express.static(fileURLToPath(new URL('./public', import.meta.url))));
   app.use((err, req, res, next) => {

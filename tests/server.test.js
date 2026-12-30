@@ -7,28 +7,30 @@ import test from 'node:test';
 import { chromium } from 'playwright';
 import { serve } from '../examples/tasks/server.js';
 import { exercise, rows, seed } from './contract.js';
-import { changeList, checkList, title } from './ui.js';
+import { changeList, checkList, rename, title } from './ui.js';
+import { contents, download, offline } from './browser.js';
 
 async function start(t) {
   const dir = mkdtempSync(join(tmpdir(), 'pocketapp-'));
   const filename = join(dir, 'tasks.sqlite');
   let server;
-  t.after(async () => {
+  async function stop() {
+    if (!server?.listening) return;
     server.close();
     await once(server, 'close');
+  }
+  t.after(async () => {
+    await stop();
     unlinkSync(filename);
     rmdirSync(dir);
   });
   async function listen() {
-    if (server) {
-      server.close();
-      await once(server, 'close');
-    }
+    await stop();
     server = serve(filename, 0);
     await once(server, 'listening');
     return 'http://127.0.0.1:' + server.address().port;
   }
-  return { filename, url: await listen(), restart: listen };
+  return { filename, url: await listen(), restart: listen, stop };
 }
 
 test('Express responses agree with the database after every request and restart', async t => {
@@ -43,18 +45,32 @@ test('Express responses agree with the database after every request and restart'
   assert.equal(rows(seed).length, 6);
 });
 
-test('the Express UI persists changes across a reload on a small screen', async t => {
+test('export from mobile Express, stop the server, edit offline and export again', async t => {
   const app = await start(t);
   const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 360, height: 720 } });
   page.setDefaultTimeout(5000);
   await page.goto(app.url);
-  await page.getByText('Serveur Express').waitFor();
-  assert.equal(await page.getByRole('button', { name: 'Exporter ma copie' }).count(), 0);
+  await page.getByText('Serveur Express').waitFor({ state: 'attached' });
+  assert.equal((await fetch(app.url + '/api/export', { method: 'POST' })).status, 403);
   await changeList(page);
   assert.deepEqual(rows(app.filename).at(-1), { id: 7, title, done: true });
   await page.reload();
   await checkList(page);
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  const sent = 'build/server/pocketapp.html';
+  const returned = 'build/server/returned.html';
+  const expected = rows(app.filename);
+  await download(page, sent);
+  await app.stop();
+  assert.deepEqual(contents(sent), expected);
+  await offline(sent, async copy => {
+    await checkList(copy);
+    await rename(copy, title, 'Nouveau parcours');
+    await download(copy, returned);
+  });
+  assert.deepEqual(rows(app.filename), expected);
+  expected.at(-1).title = 'Nouveau parcours';
+  assert.deepEqual(contents(returned), expected);
 });

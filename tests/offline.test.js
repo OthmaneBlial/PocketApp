@@ -87,7 +87,8 @@ test('export, reopen on a fresh profile, edit, export again and reopen', async (
     });
   }
   assert.deepEqual(contents(first), expected);
-  assert.ok(!snapshot(first).includes(removed));
+  const original = snapshot(first);
+  assert.ok(!original.includes(removed));
   const html = readFileSync(first, 'utf8');
   assert.ok(!html.includes(previous) && !html.includes('Unsubmitted draft'));
   const keys = page => page.evaluate(async () =>
@@ -102,6 +103,11 @@ test('export, reopen on a fresh profile, edit, export again and reopen', async (
   assert.deepEqual(contents(first), expected);
   expected.at(-1).title = next;
   assert.deepEqual(contents(second), expected);
+  const updated = snapshot(second);
+  assert.ok(!original.equals(updated));
+  const app = html.replace(original.toString('base64'), '');
+  const reexported = readFileSync(second, 'utf8').replace(updated.toString('base64'), '');
+  assert.ok(app === reexported, 'Only the SQLite block should change across exports');
   await offline(second, async page => {
     assert.deepEqual(await keys(page), firstKeys);
     assert.equal(await page.getByRole('checkbox', { name: next }).isChecked(), true);

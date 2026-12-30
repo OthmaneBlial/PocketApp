@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { serve } from '../examples/tasks/server.js';
@@ -40,24 +41,43 @@ test('unpack, continue in Express, then repack with the same SQLite bytes', asyn
   const copy = join(dir, 'updated.html');
   const result = join(dir, 'result.db');
   const updated = join(dir, 'new-code.html');
+  const liveCopy = join(dir, 'live.html');
+  const liveDb = join(dir, 'live.sqlite');
   t.after(() => {
-    for (const path of [file, copy, result, updated]) rmSync(path, { force: true });
+    for (const path of [copy, updated, liveCopy]) rmSync(path, { force: true });
+    for (const db of [file, result, liveDb]) {
+      for (const suffix of ['', '-wal', '-shm']) rmSync(db + suffix, { force: true });
+    }
     rmdirSync(dir);
   });
 
   execFileSync(cli, ['unpack', 'demo.html', '-o', file]);
   assert.deepEqual(readFileSync(file), readFileSync(seed));
+  const reader = new DatabaseSync(file);
+  reader.exec('PRAGMA journal_mode = WAL');
   const server = serve(file, 0);
   try {
     await once(server, 'listening');
-    const response = await fetch('http://127.0.0.1:' + server.address().port + '/api/tasks', {
+    const url = 'http://127.0.0.1:' + server.address().port;
+    const response = await fetch(url + '/api/tasks', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title: 'Nouvelle étape' })
     });
     assert.equal(response.status, 201);
+    const live = spawnSync(cli, ['pack', 'examples/tasks', '--db', file, '-o', copy], { encoding: 'utf8' });
+    assert.equal(live.status, 1);
+    assert.match(live.stderr, /WAL/);
+
+    const exported = await fetch(url + '/api/export', { method: 'POST', headers: { 'X-PocketApp': 'export' } });
+    assert.equal(exported.status, 200);
+    assert.equal(exported.headers.get('Cache-Control'), 'no-store');
+    writeFileSync(liveCopy, await exported.text());
+    execFileSync(cli, ['unpack', liveCopy, '-o', liveDb]);
+    assert.equal(rows(liveDb).at(-1).title, 'Nouvelle étape');
   } finally {
     server.close();
     await once(server, 'close');
+    reader.close();
   }
   execFileSync(cli, ['pack', 'examples/tasks', '--db', file, '-o', copy]);
   execFileSync(cli, ['unpack', copy, '-o', result]);

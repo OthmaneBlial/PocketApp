@@ -88,7 +88,7 @@ The portable CLI embeds `runtime/router.js`, `runtime/browser.js`, `node_modules
 
 To adapt another small app, keep the exact `<!doctype html>`, `<head>`, stylesheet link and module script from the example. Reserve the IDs `pocketapp-db` and `pocketapp-wasm` for the runtime. Keep the two JavaScript modules self-contained. The builder does not resolve imports or remote assets. Use regular files up to 16 MiB each and a closed SQLite snapshot without a pending journal or WAL. The whole database fits in browser memory for this example.
 
-The [independent inventory test](tests/portable.test.js) builds a second application with its own schema, two route parameters and a different interface. It checks which files travel, compares an update with Express and opens the exported copy offline.
+[Add a route to both modes](docs/porting.md) in a separate copy of the demo. The [inventory test](tests/portable.test.js) goes further and reuses the Express server with a different schema, two route parameters and its own interface. It checks which files travel and reopens both the server and browser exports offline.
 
 **Share carefully.** The HTML contains executable code and the entire unencrypted SQLite file. Anyone with a copy can read both. Only open trusted files and use a database prepared for sharing.
 

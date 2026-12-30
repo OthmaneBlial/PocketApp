@@ -1,19 +1,21 @@
 # PocketApp
 
-Send a full-stack app as a single HTML file. Open it offline, edit the data, and send it back.
+**Send a full-stack app as a single HTML file. Open it offline, edit the data, and send it back.**
 
-1. Open [demo.html](demo.html) on GitHub and click **Download raw file**.
-2. Disconnect from the network and double-click the downloaded HTML file.
-3. Type a task and click **Ajouter**. Edit it with the pencil, then click
-   **Exporter ma copie**. Open the downloaded `pocketapp.html` to keep editing.
+## Try it in a minute
 
-The recipient only needs a modern browser. Changes stay in the tab until
-you export. Each download is a complete new copy with its own SQLite database.
+1. Open [demo.html](demo.html) on GitHub and click **Download raw file** (the down arrow).
+2. Disconnect from the network and double-click the downloaded file. All you need is a modern browser with JavaScript and WebAssembly.
+3. Enter a task and click **Ajouter**. Rename it with the pencil, check it off, or delete another task with the bin.
+4. Click **Exporter ma copie** and check your downloads for `pocketapp.html`. Open that file on another computer. You can edit the list and export it again.
+
+**Export before you close or reload.** Edits live in the tab until you download a copy. The original file stays unchanged. Each copy is independent.
+
+[![The offline travel checklist with six tasks, an add field, and the Exporter ma copie button](docs/tasks.png)](demo.html)
 
 ## Pack the example
 
-From the repository root with [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27)
-and Node.js 24.2+ installed, run
+Install [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27) and Node.js 24.2+ with npm. From the repository root, run
 
 ```sh
 npm ci
@@ -21,40 +23,62 @@ blood build --frozen --release
 ./pocketapp pack examples/tasks -o demo.html
 ```
 
-The [Blood packer](src/pack.blood) reads five files in the app directory.
-It inlines `public/app.css` into `public/index.html`, embeds `routes.js` and
-`public/client.js` as JavaScript modules, and includes the bytes of `seed.db`.
-It also bundles the files in [runtime](runtime) and sql.js's inline WebAssembly
-build and license from `node_modules`. The server and its working database
-stay out of the HTML. Only pack trusted code and data you intend to share.
+[The CLI](src/main.blood) and [the document builder](src/pack.blood) are written in Blood. The builder reads the application and runtime files directly, encodes the JavaScript modules and SQLite bytes, and writes the HTML atomically. It can replace an earlier build. It refuses to overwrite a browser export or an unrelated file.
 
-## Run the tasks app
+## Run the same app on Express
 
-Use Node.js 24.2+ and npm from the repository root.
+After `npm ci`, run `npm start` and open [the app](http://127.0.0.1:3000/) or [the JSON API](http://127.0.0.1:3000/api/tasks). The [server](examples/tasks/server.js) copies the six fictional tasks in `seed.db` to `examples/tasks/tasks.sqlite` on first use. Later runs keep your edits there.
+
+Both modes run [the same route handlers and SQL](examples/tasks/routes.js). Express receives HTTP requests and uses Node's built-in SQLite driver. In the file, the [local adapter](runtime/router.js) dispatches requests in memory and runs SQLite through [sql.js](https://github.com/sql-js/sql.js). The [export code](runtime/browser.js) inserts the current database into a clean copy of the page, so task text and unfinished form fields never become HTML markup.
+
+## What goes into the file
+
+PocketApp packs apps that follow [the example layout](examples/tasks). It reads these five application files by name.
+
+| File | Role |
+| --- | --- |
+| [public/index.html](examples/tasks/public/index.html) | The page, including inline icons and illustration |
+| [public/app.css](examples/tasks/public/app.css) | Styles inlined by the builder |
+| [public/client.js](examples/tasks/public/client.js) | Browser UI using `window.pocketapp.request` in the file and `fetch` on the server |
+| [routes.js](examples/tasks/routes.js) | A browser-compatible module exporting `routes(app, query)` |
+| [seed.db](examples/tasks/seed.db) | The initial SQLite 3 file, including its schema and data |
+
+The builder adds `runtime/router.js`, `runtime/browser.js`, `node_modules/sql.js/dist/sql-wasm-inline.js` (including WebAssembly), and `node_modules/sql.js/LICENSE`. It skips the live server database, `server.js`, environment files, and all other application files.
+
+To adapt another small app, keep the exact `<!doctype html>`, `<head>`, stylesheet link and module script from the example. Keep the two JavaScript modules self-contained. The builder does not resolve imports or remote assets. Use regular files up to 16 MiB each and a closed SQLite snapshot without a pending journal or WAL. The whole database fits in browser memory for this example.
+
+**Share carefully.** The HTML contains executable code and the entire unencrypted SQLite file. Anyone with a copy can read both. Only open trusted files and use a database prepared for sharing.
+
+## Supported Express subset
+
+Register one handler per route with `app.get`, `app.post`, `app.patch` or `app.delete`. Paths contain literal segments and named parameters such as `:id`. Handlers read decoded strings from `req.params` and parsed JSON from `req.body`. They finish with `res.json(value)`, `res.status(code).json(value)` or `res.status(204).end()`.
+
+The injected `query(sql, ...values)` runs one prepared statement with positional `?` bindings and returns an array of rows. The client calls `request(path, options)` with a relative API path and receives a standard `Response`. For writes, pass a JSON string as `body` and set `Content-Type` to `application/json`.
+
+| Request | JSON body | Success |
+| --- | --- | --- |
+| `GET /api/tasks` | — | `200` with all tasks in ID order |
+| `GET /api/tasks/:id` | — | `200` with one task |
+| `POST /api/tasks` | `{"title":"Pack a map"}` | `201` with the created task |
+| `PATCH /api/tasks/:id` | `{"title":"Pack two maps","done":true}` (either field or both) | `200` with the updated task |
+| `DELETE /api/tasks/:id` | — | `204` with an empty body |
+
+Tasks have a positive integer `id`, a trimmed `title` of 1–160 UTF-16 code units and a boolean `done`. Invalid input returns `400`. Missing tasks and unmatched API routes return `404`. Middleware chains, query parsing, cookies, authentication, streaming and Node-only code are outside this adapter.
+
+## Verify the round trip
+
+[![Verify](https://github.com/OthmaneBlial/PocketApp/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/OthmaneBlial/PocketApp/actions/workflows/verify.yml)
+
+After `npm ci`, run
 
 ```sh
-npm ci
+blood check --frozen
+blood lint --frozen
+blood test --frozen --release
 npx playwright install chromium
 npm test
-npm start
 ```
 
-Open [the task list](http://127.0.0.1:3000/) or [its JSON API](http://127.0.0.1:3000/api/tasks).
-Express runs the
-[task handlers](examples/tasks/routes.js) against a local SQLite file.
-On the first run the server copies six fictional tasks from `seed.db` into
-`examples/tasks/tasks.sqlite`. Later runs keep your changes.
+The [shared scenarios](tests/contract.js) compare status codes, JSON and database state on Express, the local adapter and the packed page. Tests read SQLite snapshots with the native driver and run `PRAGMA integrity_check`. The [browser tests](tests/offline.test.js) open `file://` in fresh offline profiles, check for external requests, and reopen two generations of downloads.
 
-## Portable routes
-
-The [local adapter](runtime/router.js) calls the same `routes(app, query)`
-function as Express. It registers one handler per `app.get`, `app.post`,
-`app.patch` or `app.delete` call. Paths use literal segments and named
-parameters like `:id`. Handlers read `req.params` and `req.body` (JSON)
-and answer with `res.status(code).json(value)`, `res.json(value)` or
-`res.status(204).end()`. `query(sql, ...values)` runs one prepared SQLite
-statement with positional parameters and returns an array of rows.
-
-Middleware, Node-only APIs and a general-purpose Express server are outside
-the browser adapter. `npm test` runs the same [request scenarios](tests/contract.js)
-on Express and on the adapter with SQLite compiled to WebAssembly.
+[CI](.github/workflows/verify.yml) also rebuilds `demo.html` byte for byte. Chromium on Linux exports a modified copy. A separate Windows runner opens that download in Firefox, edits it, exports again and checks the result.

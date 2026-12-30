@@ -15,7 +15,7 @@
 
 ## Bring two offline copies together
 
-Open the same file twice, add a different task in each tab and export one tab. In the other tab, click **Comparer** (the two arrows on small screens) and select the exported HTML. [Review the differences](docs/compare.png) and click **Appliquer**, then **Exporter ma copie**.
+Open the same file twice, add a different task in each tab and export one tab. Drag the downloaded HTML onto the other tab, or use **Comparer** (the two arrows on small screens). [Review the differences](docs/compare.png) and click **Appliquer**, then **Exporter ma copie**.
 
 Only new tasks start checked. You can take a new title and keep your own completion status, skip a deletion or restore a task. Tasks unique to the open file stay put. Canceling leaves the list untouched. Each merge runs locally and selecting the same file again won't duplicate a task.
 

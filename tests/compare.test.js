@@ -50,7 +50,9 @@ test('reconcile independent copies, choose fields, preserve both task 7s and avo
     await activate(review.getByRole('button', { name: 'Annuler' }));
     assert.equal(await page.getByRole('checkbox', { name: extra }).count(), 0);
 
-    await chooseFile(page, incoming);
+    await page.locator('main').drop({ files: incoming });
+    await review.waitFor();
+    assert.ok(await page.locator('#drop').isHidden());
     await activate(review.getByRole('checkbox', { name: /Marquer comme terminée/ }), 'Space');
     await activate(review.getByRole('checkbox', { name: /Supprimer/ }), 'Space');
     await activate(review.getByRole('button', { name: 'Appliquer (3)' }));
@@ -87,6 +89,8 @@ test('reconcile independent copies, choose fields, preserve both task 7s and avo
 
 test('reject an incompatible file without editing the open list', async () => {
   await offline('demo.html', async page => {
+    await page.locator('main').drop({ files: ['demo.html', 'demo.html'] });
+    await page.getByText('Déposez une seule copie à la fois.').waitFor();
     const review = await chooseFile(page, {
       name: 'other.html', mimeType: 'text/html', buffer: Buffer.from('<script>window.injected=true</script>')
     });

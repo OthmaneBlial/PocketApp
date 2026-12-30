@@ -50,6 +50,23 @@ button:disabled, [inert] { opacity: .6; cursor: wait }
 .primary:hover { background: #236559 }
 #compare, #compare[hidden] + #export { margin-left: auto }
 #compare { padding: 0 10px }
+#drop {
+  position: fixed;
+  inset: 14px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 20px;
+  border: 2px dashed #247364;
+  border-radius: 22px;
+  text-align: center;
+  background: #fffefaf2;
+  box-shadow: 0 0 0 32px #fffefaf2;
+  pointer-events: none;
+}
+#drop strong { font: bold clamp(24px, 5vw, 36px)/1.1 Georgia, serif; letter-spacing: -.03em }
+#drop svg { width: 48px; height: 48px; color: #247364 }
 main {
   background: var(--paper);
   border: 1px solid #dae0d4;

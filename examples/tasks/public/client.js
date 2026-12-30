@@ -169,6 +169,7 @@ function updateCount() {
 
 async function compareFile(file) {
   busy(true);
+  alert.hidden = true;
   differences.replaceChildren();
   const problem = $('#review [role=alert]');
   problem.hidden = true;
@@ -218,6 +219,32 @@ $('#copy').onchange = event => {
   event.target.value = '';
   if (file) compareFile(file);
 };
+
+if (readCopy) {
+  const drop = $('#drop');
+  const ready = () => !compare.hidden && !compare.disabled && !review.open && !dialog.open;
+  window.ondragover = event => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    drop.hidden = !ready();
+    event.dataTransfer.dropEffect = drop.hidden ? 'none' : 'copy';
+  };
+  window.ondragleave = event => {
+    if (!event.relatedTarget) drop.hidden = true;
+  };
+  window.ondrop = event => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    drop.hidden = true;
+    if (!ready()) return;
+    const files = event.dataTransfer.files;
+    if (files.length === 1) compareFile(files[0]);
+    else {
+      alert.textContent = 'Déposez une seule copie à la fois.';
+      alert.hidden = false;
+    }
+  };
+}
 
 async function serverCopy() {
   const result = await fetch('/api/export', { method: 'POST', headers: { 'X-PocketApp': 'export' } });

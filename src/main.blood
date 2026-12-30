@@ -1,0 +1,14 @@
+namespace pocketapp
+
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let usage = "Usage: pocketapp pack APP -o OUTPUT.html"
+        if args.len() == 1 && args[0] == "--help" {
+            std.sys.Stdio.write_out("$usage\n")?
+            return 0
+        }
+        std.sys.Stdio.eprintln(usage)
+        2
+    }
+}

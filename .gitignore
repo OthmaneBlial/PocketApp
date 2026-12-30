@@ -1,0 +1,8 @@
+.DS_Store
+.blood/
+/build/
+/pocketapp
+/pocketapp.exe
+node_modules/
+*.sqlite*
+.env*

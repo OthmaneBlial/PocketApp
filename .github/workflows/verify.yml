@@ -70,4 +70,4 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npx playwright install firefox
-          node --test tests/offline.test.js
+          node --test tests/offline.test.js tests/compare.test.js

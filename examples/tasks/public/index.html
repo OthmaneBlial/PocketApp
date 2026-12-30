@@ -18,6 +18,11 @@
       PocketApp
     </div>
     <span id="mode"></span>
+    <input id="copy" type="file" accept=".html,text/html" hidden>
+    <button id="compare" aria-label="Comparer une copie" title="Comparer une copie" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg>
+      <span>Comparer</span>
+    </button>
     <button id="export" class="primary" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
       Exporter ma copie
@@ -119,7 +124,7 @@
       </button>
     </li>
   </template>
-  <dialog aria-labelledby="action">
+  <dialog id="edit" aria-labelledby="action">
     <form id="change">
       <h2 id="action"></h2>
       <p></p>
@@ -127,6 +132,24 @@
       <div>
         <button type="button" id="cancel">Annuler</button>
         <button class="primary" id="confirm"></button>
+      </div>
+    </form>
+  </dialog>
+  <template id="choice">
+    <label>
+      <input type="checkbox">
+      <span><strong></strong><del hidden></del><span></span></span>
+    </label>
+  </template>
+  <dialog id="review" aria-labelledby="review-title" aria-describedby="explanation">
+    <form id="merge">
+      <h2 id="review-title">Comparer les copies</h2>
+      <p id="explanation"></p>
+      <section id="differences" aria-label="Changements proposés"></section>
+      <p role="alert" hidden></p>
+      <div>
+        <button type="button" id="dismiss">Annuler</button>
+        <button class="primary" id="apply">Appliquer</button>
       </div>
     </form>
   </dialog>

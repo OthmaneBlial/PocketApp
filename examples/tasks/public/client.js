@@ -1,13 +1,17 @@
-const { request = fetch, exportCopy } = window.pocketapp ?? {};
+const { request = fetch, exportCopy, readCopy } = window.pocketapp ?? {};
 const $ = selector => document.querySelector(selector);
 const list = $('ul');
 const notice = $('#notice');
-const alert = $('[role=alert]');
+const alert = $('.tasks [role=alert]');
 const add = $('#add');
 const draft = $('#title-input');
-const dialog = $('dialog');
+const dialog = $('#edit');
 const title = $('#new-title');
 const download = $('#export');
+const compare = $('#compare');
+const review = $('#review');
+const differences = $('#differences');
+const apply = $('#apply');
 const hint = exportCopy
   ? 'Pour garder vos modifications, exportez votre copie avant de fermer.'
   : 'Les modifications sont enregistrées sur le serveur.';
@@ -22,8 +26,8 @@ function warn(event) {
 function edit(task, remove) {
   $('#action').textContent = remove ? 'Supprimer la tâche ?' : 'Modifier la tâche';
   $('#confirm').textContent = remove ? 'Supprimer' : 'Enregistrer';
-  $('dialog p').textContent = task.title;
-  $('dialog p').hidden = !remove;
+  $('#edit p').textContent = task.title;
+  $('#edit p').hidden = !remove;
   title.hidden = title.disabled = remove;
   title.value = task.title;
   title.setCustomValidity('');
@@ -74,6 +78,22 @@ async function load() {
 
 function busy(value) {
   list.inert = draft.readOnly = download.disabled = $('#add button').disabled = value;
+  compare.disabled = value;
+}
+
+async function write(path, method, body) {
+  const options = { method };
+  if (body) {
+    options.headers = { 'Content-Type': 'application/json' };
+    options.body = JSON.stringify(body);
+  }
+  const response = await request(path, options);
+  if (!response.ok) throw new Error('Écriture impossible');
+  if (exportCopy) {
+    notice.textContent = 'Modifications en mémoire. Exportez votre copie avant de fermer.';
+    window.addEventListener('beforeunload', warn);
+  } else notice.textContent = hint;
+  await load();
 }
 
 async function save(method, id, body, checkbox) {
@@ -81,19 +101,8 @@ async function save(method, id, body, checkbox) {
   const index = checkbox && [...list.children].indexOf(checkbox.closest('li'));
   busy(true);
   try {
-    const options = { method };
-    if (body) {
-      options.headers = { 'Content-Type': 'application/json' };
-      options.body = JSON.stringify(body);
-    }
-    const response = await request('/api/tasks' + (id ? '/' + id : ''), options);
-    if (!response.ok) throw new Error('Écriture impossible');
+    await write('/api/tasks' + (id ? '/' + id : ''), method, body);
     if (!id) add.reset();
-    if (exportCopy) {
-      notice.textContent = 'Modifications en mémoire. Exportez votre copie avant de fermer.';
-      window.addEventListener('beforeunload', warn);
-    } else notice.textContent = hint;
-    await load();
   } catch {
     if (checkbox?.isConnected) checkbox.checked = !checkbox.checked;
     alert.textContent = 'Impossible de mettre la liste à jour. Réessayez.';
@@ -108,6 +117,106 @@ async function save(method, id, body, checkbox) {
 add.onsubmit = event => {
   event.preventDefault();
   save('POST', null, { title: draft.value });
+};
+
+function choices(local, incoming) {
+  for (const [key, after] of Object.entries(incoming)) {
+    const before = local[key];
+    function offer(action, text, field = '') {
+      const label = $('#choice').content.firstElementChild.cloneNode(true);
+      const box = label.querySelector('input');
+      box.name = key;
+      box.value = field;
+      box.checked = before === undefined;
+      label.classList.toggle('deletion', !after);
+      label.querySelector('strong').textContent = action;
+      label.querySelector('span span').textContent = text;
+      if (field === 'title') {
+        label.querySelector('del').hidden = false;
+        label.querySelector('del').textContent = before.title;
+      }
+      differences.append(label);
+    }
+
+    if (!after) {
+      if (before) offer('Supprimer', before.title);
+    } else if (!before) {
+      const action = before === null ? 'Restaurer' : 'Ajouter';
+      offer(action + (after.done ? ' · Terminée' : ' · À faire'), after.title);
+    } else {
+      if (before.title !== after.title) offer('Renommer', after.title, 'title');
+      if (before.done !== after.done) offer(after.done ? 'Marquer comme terminée' : 'Remettre à faire', before.title, 'done');
+    }
+  }
+}
+
+function selection(local, incoming) {
+  const selected = new Map();
+  for (const { name: key, value: field } of differences.querySelectorAll(':checked')) {
+    const before = local[key];
+    const after = field ? selected.get(key)?.after ?? { ...before } : incoming[key];
+    if (field) after[field] = incoming[key][field];
+    selected.set(key, { key, before, after });
+  }
+  return [...selected.values()];
+}
+
+function updateCount() {
+  const count = differences.querySelectorAll(':checked').length;
+  apply.textContent = 'Appliquer (' + count + ')';
+  apply.disabled = count === 0;
+}
+
+async function compareFile(file) {
+  busy(true);
+  differences.replaceChildren();
+  const problem = $('#review [role=alert]');
+  problem.hidden = true;
+  try {
+    const path = '/api/task-map';
+    const local = await (await request(path)).json();
+    const other = await readCopy(file, path);
+    if (!other.ok) throw new Error('Copie incompatible');
+    const incoming = await other.json();
+    choices(local, incoming);
+    $('#explanation').textContent = differences.childElementCount
+      ? 'Cochez les changements à reprendre de « ' + file.name + ' ». Les autres tâches resteront intactes.'
+      : 'Aucun changement à reprendre de « ' + file.name + ' ».';
+    $('#merge').onsubmit = async event => {
+      event.preventDefault();
+      apply.disabled = true;
+      try {
+        await write('/api/merge', 'POST', { changes: selection(local, incoming) });
+        review.close();
+      } catch {
+        problem.textContent = 'Impossible d’appliquer ces changements. Fermez et comparez à nouveau.';
+        problem.hidden = false;
+      }
+    };
+  } catch {
+    differences.replaceChildren();
+    $('#explanation').textContent = file.size > 32 * 1024 * 1024
+      ? 'Cette copie dépasse la limite de 32 Mo.'
+      : 'Copie incompatible. Choisissez un fichier HTML exporté par cette version de la liste.';
+  }
+  busy(false);
+  apply.hidden = !differences.childElementCount;
+  $('#dismiss').textContent = apply.hidden ? 'Fermer' : 'Annuler';
+  updateCount();
+  review.showModal();
+}
+
+differences.onchange = updateCount;
+$('#dismiss').onclick = () => review.close();
+review.onclose = () => {
+  differences.replaceChildren();
+  $('#merge').onsubmit = null;
+};
+compare.onclick = () => $('#copy').click();
+$('#copy').onchange = event => {
+  const [file] = event.target.files;
+  event.target.value = '';
+  if (file) compareFile(file);
 };
 
 async function serverCopy() {
@@ -137,6 +246,7 @@ download.onclick = async () => {
 try {
   await load();
   $('#add button').disabled = false;
+  compare.hidden = !readCopy;
   download.hidden = false;
 } catch {
   $('#empty').textContent = 'Impossible d’ouvrir la liste. Vérifiez le fichier ou le serveur.';

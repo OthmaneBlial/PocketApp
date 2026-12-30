@@ -48,7 +48,8 @@ button:disabled, [inert] { opacity: .6; cursor: wait }
 :focus-visible { outline: 3px solid #bb551e; outline-offset: 3px }
 .primary { background: var(--ink); color: white; padding: 0 20px }
 .primary:hover { background: #236559 }
-#export { margin-left: auto }
+#compare, #compare[hidden] + #export { margin-left: auto }
+#compare { padding: 0 10px }
 main {
   background: var(--paper);
   border: 1px solid #dae0d4;
@@ -119,7 +120,7 @@ input:checked::after {
   border-width: 0 2px 2px 0;
   transform: translateY(-1px) rotate(45deg);
 }
-input:checked + span { text-decoration: line-through; color: #687972 }
+li input:checked + span { text-decoration: line-through; color: #687972 }
 li button { color: var(--muted); padding: 0; width: 42px; flex: none }
 li button:last-child { margin-right: -8px }
 li .remove:hover { color: var(--rust); background: #fbeae2 }
@@ -132,6 +133,21 @@ dialog form { display: block }
 h2 { font-size: clamp(22px, 6vw, 27px); letter-spacing: -.03em; margin: 0 0 22px; text-wrap: balance }
 dialog form div { justify-content: flex-end; gap: 8px; margin-top: 22px }
 #new-title:disabled + div .primary { background: var(--rust) }
+#review { width: min(546px, 92%) }
+#merge { flex-direction: column; align-items: stretch; max-height: calc(100dvh - 106px); display: flex }
+#review-title { margin-bottom: 10px }
+#explanation { color: var(--muted); font-size: 15px; margin: 0 }
+#differences:not(:empty) { overflow: auto; overscroll-behavior: contain; margin: 16px -6px -6px; padding: 6px; min-height: 100px }
+#differences label { margin: 0; border: 1px solid #d6ded4; border-radius: 12px; padding: 12px 14px; font-size: 16px }
+#differences label + label { margin-top: 9px }
+#differences label:has(:checked) { background: #ecf5ee; border-color: #86b5a2 }
+#differences strong, #differences del { display: block; font-size: 14px; color: #256c5c }
+#differences del { color: var(--muted) }
+#differences .deletion strong { color: var(--rust) }
+#apply:disabled { cursor: default }
+@media (max-height: 450px) {
+  #merge { max-height: none }
+}
 @media (max-width: 710px) {
   body { padding: 16px 0 }
   header { gap: 8px; margin-bottom: 14px }
@@ -147,6 +163,11 @@ dialog form div { justify-content: flex-end; gap: 8px; margin-top: 22px }
   .primary { padding: 0 13px; gap: 5px }
 }
 @media (max-width: 530px) {
+  #compare { width: 42px; padding: 0; flex: none }
+  #compare span { display: none }
+  #review { padding: 18px }
+  #review button { font-size: 14px; padding-inline: 12px }
+  #differences label { font-size: 15px; padding: 10px }
   .cover { padding: 20px 18px 0; min-height: 0; display: flex; flex-direction: column-reverse; align-items: stretch }
   .lake { position: relative; width: calc(100% + 36px); margin: -10px -18px 0; height: auto; mask-image: none }
   h1 { margin: 6px 0 13px; font-size: clamp(29px, 8.6vw, 43px) }
@@ -164,5 +185,6 @@ dialog form div { justify-content: flex-end; gap: 8px; margin-top: 22px }
 }
 @media (max-width: 365px) {
   .brand { font-size: 18px }
-  #export svg, #add svg { display: none }
+  #export svg, #add svg, header:has(#compare:not([hidden])) .brand svg { display: none }
+  header { gap: 4px }
 }

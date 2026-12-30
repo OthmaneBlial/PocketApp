@@ -1,0 +1,53 @@
+namespace pocketapp
+
+test "build the file from the exact application inputs" {
+    provide { std.sys.Host } {
+        let html = document("examples/tasks")?
+        assert html.starts_with(BUILD_MARK)
+        assert !html.contains(STYLES)
+        assert !html.contains(CLIENT)
+        assert !html.contains("node:sqlite")
+        assert html.contains(module_url(source("examples/tasks/routes.js")?))
+        assert html.contains(module_url(source("examples/tasks/public/client.js")?))
+        assert html.contains(database("examples/tasks/seed.db")?)
+        assert html.contains("connect-src 'none'")
+    }
+}
+
+test "leave existing files untouched on failure" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("copy.html", "<!doctype html>\nMy edited copy")?
+        let refused = try { pack("app", "copy.html")? == 0 } catch {
+            Invalid { message } => message.contains("refusing to replace")
+            _ => ?
+        }
+        assert refused
+        assert source("copy.html")? == "<!doctype html>\nMy edited copy"
+        std.sys.write_text("build.html", BUILD_MARK)?
+        std.sys.Fs.make_dir_all("app/public")?
+        std.sys.write_text("app/public/index.html", "<!doctype html><head>$STYLES$CLIENT$CLIENT")?
+        let duplicate = try { pack("app", "build.html")? == 0 } catch {
+            Invalid { message } => message.contains("exactly one")
+            _ => ?
+        }
+        assert duplicate
+        assert source("build.html")? == BUILD_MARK
+    }
+}
+
+test "reject incomplete SQLite files and pending journals" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("seed.db", "SQLite format 3\0")?
+        let truncated = try { database("seed.db")?.is_empty() } catch {
+            Invalid { message } => message.contains("SQLite 3")
+            _ => ?
+        }
+        assert truncated
+        std.sys.write_text("seed.db-wal", "uncommitted")?
+        let journal = try { database("seed.db")?.is_empty() } catch {
+            Invalid { message } => message.contains("WAL")
+            _ => ?
+        }
+        assert journal
+    }
+}

@@ -1,0 +1,80 @@
+namespace pocketapp
+
+struct Invalid { message: str }
+
+const BUILD_MARK: str = "<!doctype html>\n<!-- Built by PocketApp -->"
+const STYLES: str = r#"<link rel="stylesheet" href="./app.css">"#
+const CLIENT: str = r#"<script type="module" src="./client.js"></script>"#
+const POLICY: str = r#"<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' data:; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">"#
+
+fn source(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
+    let bytes = std.sys.Fs.read_regular_bounded_nofollow(path, 16 * 1024 * 1024)?
+    try { std.bytes.Bytes.into_str(move bytes)? } catch {
+        std.Malformed { at } => fail Invalid { message: "$path: invalid UTF-8 at byte $at" }
+    }
+}
+
+fn database(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
+    if std.sys.Fs.exists("$path-wal")? || std.sys.Fs.exists("$path-journal")? {
+        fail Invalid { message: "$path: use a closed SQLite snapshot without a WAL or journal" }
+    }
+    let bytes = std.sys.Fs.read_regular_bounded_nofollow(path, 16 * 1024 * 1024)?
+    if bytes.len() < 512 || !std.bytes.starts_with(bytes, "SQLite format 3\0") {
+        fail Invalid { message: "$path: expected a SQLite 3 database" }
+    }
+    let n = std.bytes.load_u16_be(bytes, 16).to_u64()
+    let page = if n == 1 { 65536u64 } else { n }
+    if page < 512 || (page & (page - 1)) != 0 || bytes.len() % page != 0 {
+        fail Invalid { message: "$path: invalid SQLite page size or incomplete page" }
+    }
+    std.enc.base64_str(bytes, .Standard)
+}
+
+fn module_url(code: str) -> str {
+    "data:text/javascript;base64,${std.enc.base64_str(code, .Standard)}"
+}
+
+fn document(app: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
+    let dir = "$app/public"
+    if std.sys.Fs.lstat(dir)?.kind != .Dir {
+        fail Invalid { message: "$dir: expected a directory" }
+    }
+    let html = source("$dir/index.html")?
+    for tag in ["<!doctype html>", "<head>", STYLES, CLIENT] {
+        if std.text.count(html, tag) != 1 {
+            fail Invalid { message: "$dir/index.html: expected exactly one $tag" }
+        }
+    }
+    let css = source("$dir/app.css")?
+    if std.text.ascii_lower_str(css).contains("</style") {
+        fail Invalid { message: "$dir/app.css: cannot inline a closing style tag" }
+    }
+
+    let seed = database("$app/seed.db")?
+    let routes = module_url(source("$app/routes.js")?)
+    let client = module_url(source("$dir/client.js")?)
+    let router = source("runtime/router.js")?
+    let browser = source("runtime/browser.js")?
+    let license = source("node_modules/sql.js/LICENSE")?
+    let sqlite = source("node_modules/sql.js/dist/sql-wasm-inline.js")?
+
+    let scripts = "<!-- sql.js\n$license\n-->\n"
+    scripts.push("<script id=\"pocketapp-db\" type=\"application/octet-stream\">$seed</script>\n")
+    scripts.push("<script>$sqlite\n</script>\n")
+    scripts.push("<script type=\"module\">\nimport { routes } from '$routes';\n")
+    scripts.push("$router\n$browser\n")
+    scripts.push("window.pocketapp = await openFile(routes);\nawait import('$client');\n</script>")
+    html.replace("<!doctype html>", BUILD_MARK)
+        .replace("<head>", "<head>\n  $POLICY")
+        .replace(STYLES, "<style>\n$css</style>")
+        .replace(CLIENT, scripts)
+}
+
+fn pack(app: str, output: str) -> u64 needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
+    if std.sys.Fs.exists(output)? && !source(output)?.starts_with(BUILD_MARK) {
+        fail Invalid { message: "$output: refusing to replace a file that is not a PocketApp build" }
+    }
+    let html = document(app)?
+    std.sys.Fs.write_atomic(output, html)?
+    html.len()
+}

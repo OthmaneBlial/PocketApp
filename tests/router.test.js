@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,6 +7,27 @@ import initSqlJs from 'sql.js/dist/sql-wasm-inline.js';
 import { routes } from '../examples/tasks/routes.js';
 import { createRequest } from '../runtime/router.js';
 import { exercise, rows, seed } from './contract.js';
+
+test('a SQLite error on the second change rolls back the first change too', async t => {
+  const SQL = await initSqlJs();
+  const db = new SQL.Database(readFileSync(seed));
+  t.after(() => db.close());
+  const request = createRequest(routes, db);
+  const read = async () => (await request('/api/task-map')).json();
+  const original = await read();
+  const changes = Object.entries(original).slice(0, 2).map(([key, before]) => ({ key, before, after: null }));
+  const apply = () => request('/api/merge', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ changes })
+  });
+  db.run(`CREATE TRIGGER blocked BEFORE DELETE ON tasks WHEN OLD.id = 2 BEGIN
+    SELECT RAISE(ABORT, 'blocked deletion');
+  END`);
+  await assert.rejects(apply, /blocked deletion/);
+  assert.deepEqual(await read(), original);
+  db.run('DROP TRIGGER blocked');
+  assert.equal((await apply()).status, 200);
+});
 
 test('local handlers agree with Express and every SQLite snapshot can be read natively', async t => {
   const SQL = await initSqlJs();

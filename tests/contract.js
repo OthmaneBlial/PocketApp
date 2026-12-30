@@ -74,5 +74,32 @@ export async function exercise(send, readRows) {
   assert.deepEqual(Object.keys(current), keys);
   assert.equal(current[keys[1]], null);
   assert.deepEqual(current[keys[6]], { title: added.title, done: false });
+
+  async function merge(changes, status, expected) {
+    const result = await send('/api/merge', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ changes })
+    });
+    assert.deepEqual(result, { status, body: expected });
+    assert.deepEqual(await readRows('POST', status), tasks, 'SQLite after merge');
+  }
+
+  const incoming = { key: 'a'.repeat(32), after: { title: 'Carte de secours', done: true } };
+  const restore = { key: keys[1], before: null, after: initial[keys[1]] };
+  const edit = { key: keys[6], before: current[keys[6]], after: { title: 'Départ à 8 h', done: true } };
+  for (const changes of [[], [null], [incoming, incoming], [{ key: 'invalid', after: incoming.after }],
+    [incoming, { ...edit, after: { title: ' ', done: true } }], [{ ...edit, after: { ...edit.after, done: 1 } }]]) {
+    await merge(changes, 400, { error: 'Invalid changes' });
+  }
+  await merge([incoming, { ...edit, before: null }], 409, { error: 'Tasks changed since review' });
+  tasks.splice(1, 0, { id: 2, ...restore.after });
+  Object.assign(added, edit.after);
+  tasks.push({ id: 8, ...incoming.after });
+  await merge([incoming, restore, edit], 200, { applied: 3 });
+  assert.deepEqual((await taskMap())[incoming.key], incoming.after);
+  await merge([incoming], 409, { error: 'Tasks changed since review' });
+  tasks.splice(1, 1);
+  await merge([{ key: restore.key, before: restore.after, after: null }], 200, { applied: 1 });
+  assert.equal((await taskMap())[restore.key], null);
   return tasks;
 }

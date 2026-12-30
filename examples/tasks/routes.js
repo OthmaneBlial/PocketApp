@@ -36,15 +36,66 @@ function trackCopies(query) {
   });
 }
 
+function keyedRows(query) {
+  // A surviving key without a task records a deletion without keeping the title.
+  return query(`SELECT uid, task_keys.id, title, done FROM task_keys
+    LEFT JOIN tasks USING (id) ORDER BY task_keys.id`);
+}
+
+function state(row) {
+  if (!row) return undefined;
+  return row.title === null ? null : { title: row.title, done: Boolean(row.done) };
+}
+
+function validState(value) {
+  return value === null || (validTitle(value?.title) && value.title === value.title.trim() &&
+    typeof value.done === 'boolean');
+}
+
+function validChange(change) {
+  return typeof change?.key === 'string' && /^[0-9a-f]{32}$/.test(change.key) &&
+    (change.before === undefined || validState(change.before)) && validState(change.after) &&
+    (change.after !== null || change.before != null);
+}
+
+function applyChanges(query, changes) {
+  const rows = new Map(keyedRows(query).map(row => [row.uid, row]));
+  for (const { key, before } of changes) {
+    const current = state(rows.get(key));
+    if (current === before) continue;
+    if (!current || !before || current.title !== before.title || current.done !== before.done) return false;
+  }
+  for (const { key, after } of changes) {
+    const id = rows.get(key)?.id;
+    if (after === null) {
+      query('DELETE FROM tasks WHERE id = ?', id);
+    } else {
+      const [saved] = query(`INSERT INTO tasks (id, title, done) VALUES (?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET title = excluded.title, done = excluded.done RETURNING id`,
+        id ?? null, after.title, Number(after.done));
+      if (!id) query('UPDATE task_keys SET uid = ? WHERE id = ?', key, saved.id);
+    }
+  }
+  return true;
+}
+
 export function routes(app, query) {
   trackCopies(query);
 
   app.get('/api/task-map', (req, res) => {
-    // A surviving key without a task records a deletion without keeping the title.
-    const rows = query(`SELECT uid, title, done FROM task_keys
-      LEFT JOIN tasks USING (id) ORDER BY task_keys.id`);
-    res.json(Object.fromEntries(rows.map(({ uid, title, done }) =>
-      [uid, title === null ? null : { title, done: Boolean(done) }])));
+    res.json(Object.fromEntries(keyedRows(query).map(row => [row.uid, state(row)])));
+  });
+
+  app.post('/api/merge', (req, res) => {
+    const changes = req.body?.changes;
+    if (!Array.isArray(changes) || !changes.length || !changes.every(validChange) ||
+        new Set(changes.map(item => item.key)).size !== changes.length) {
+      return res.status(400).json({ error: 'Invalid changes' });
+    }
+    if (!transaction(query, () => applyChanges(query, changes))) {
+      return res.status(409).json({ error: 'Tasks changed since review' });
+    }
+    res.json({ applied: changes.length });
   });
 
   function byId(handler) {

@@ -8,6 +8,7 @@ test "extract the exact bytes without running scripts or replacing a database" {
         assert std.bytes.eq(snapshot(html)?, original)
         provide { std.sys.MemFs } {
             std.sys.write_text("copy.html", html)?
+            assert database("copy.html")? == payload
             assert unpack("copy.html", "tasks.sqlite")? == original.len()
             assert std.bytes.eq(std.sys.Fs.read("tasks.sqlite")?, original)
             std.sys.write_text("live.db", "existing data")?

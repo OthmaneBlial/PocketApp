@@ -8,5 +8,6 @@ node_modules/
 *.db
 *.db-*
 !examples/tasks/seed.db
-/pocketapp.html
+/*.html
+!/demo.html
 .env*

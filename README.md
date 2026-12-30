@@ -35,6 +35,12 @@ The builder encodes the application modules and SQLite bytes and writes the HTML
 
 ## Get the database back
 
+To upgrade an old copy to your current code, use the HTML as the database input. Only its SQLite bytes travel into the new build. This command never runs the received scripts.
+
+```sh
+./pocketapp pack examples/tasks --db pocketapp.html -o updated.html
+```
+
 Extract the SQLite file from a downloaded copy without running any of the HTML or JavaScript.
 
 ```sh
@@ -67,7 +73,7 @@ PocketApp packs apps that follow [the example layout](examples/tasks). It reads 
 | [public/app.css](examples/tasks/public/app.css) | Styles inlined by the builder |
 | [public/client.js](examples/tasks/public/client.js) | Browser UI using `window.pocketapp.request` in the file and `fetch` on the server |
 | [routes.js](examples/tasks/routes.js) | A browser-compatible module exporting `routes(app, query)` |
-| [seed.db](examples/tasks/seed.db) | Default SQLite 3 file, including schema and data. An explicit `--db` replaces this input. |
+| [seed.db](examples/tasks/seed.db) | Default SQLite 3 file, including schema and data. `--db` accepts a SQLite file or the database from a PocketApp `.html` file. |
 
 The portable CLI embeds `runtime/router.js`, `runtime/browser.js`, `node_modules/sql.js/LICENSE`, and the `sql-wasm-browser.js` and `sql-wasm-browser.wasm` files from `node_modules/sql.js/dist/` at build time. Blood compresses WebAssembly with gzip. The browser decompresses it in memory without fetching a separate file. The default build skips the live server database, `server.js`, environment files, and all other application files.
 

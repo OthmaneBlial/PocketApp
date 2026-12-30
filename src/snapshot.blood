@@ -1,6 +1,7 @@
 namespace pocketapp
 
 const DB_TAG: str = r#"<script id="pocketapp-db" type="application/octet-stream">"#
+const MAX_COPY: u64 = 128 * 1024 * 1024
 
 fn check_sidecars(path: str) needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
     if std.sys.Fs.exists("$path-wal")? || std.sys.Fs.exists("$path-journal")? || std.sys.Fs.exists("$path-shm")? {
@@ -42,7 +43,7 @@ fn snapshot(html: str) -> Vec<u8> fails { Invalid } {
 
 fn unpack(input: str, output: str) -> u64 needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
     check_sidecars(output)?
-    let bytes = snapshot(source(input, 128 * 1024 * 1024)?)?
+    let bytes = snapshot(source(input, MAX_COPY)?)?
     // Link the finished file exclusively so a returning copy cannot clobber a live database.
     let file = std.sys.AtomicFile.create(output, 0o600)?
     defer std.sys.AtomicFile.abort(move file)

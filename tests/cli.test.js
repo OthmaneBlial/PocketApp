@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, rmdirSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import test from 'node:test';
@@ -39,8 +39,9 @@ test('unpack, continue in Express, then repack with the same SQLite bytes', asyn
   const file = join(dir, 'first.sqlite');
   const copy = join(dir, 'updated.html');
   const result = join(dir, 'result.db');
+  const updated = join(dir, 'new-code.html');
   t.after(() => {
-    for (const path of [file, copy, result]) rmSync(path, { force: true });
+    for (const path of [file, copy, result, updated]) rmSync(path, { force: true });
     rmdirSync(dir);
   });
 
@@ -62,6 +63,11 @@ test('unpack, continue in Express, then repack with the same SQLite bytes', asyn
   execFileSync(cli, ['unpack', copy, '-o', result]);
   assert.deepEqual(readFileSync(result), readFileSync(file));
   assert.equal(rows(result).at(-1).title, 'Nouvelle étape');
+  const trusted = readFileSync(copy, 'utf8');
+  writeFileSync(copy, trusted.replace('<head>', '<head><script>window.untrusted = true</script>'));
+  execFileSync(cli, ['pack', 'examples/tasks', '--db', copy, '-o', updated]);
+  assert.equal(readFileSync(updated, 'utf8'), trusted);
+  assert.ok(readFileSync(copy, 'utf8').includes('window.untrusted'));
   assert.throws(() => serve(seed, 0), /read-only/);
   assert.equal(rows(seed).length, 6);
 });

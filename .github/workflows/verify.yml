@@ -73,7 +73,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npx playwright install firefox
-          node --test tests/offline.test.js tests/compare.test.js
+          node --test --test-concurrency=1 tests/offline.test.js tests/compare.test.js
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-copy

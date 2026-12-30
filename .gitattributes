@@ -1,0 +1,2 @@
+*.db binary
+/demo.html -diff linguist-generated=true

@@ -5,21 +5,20 @@ import { mkdtemp, readFile, rm, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { routes } from './routes.js';
 
-const seed = new URL('./seed.db', import.meta.url);
-const root = fileURLToPath(new URL('../../', import.meta.url));
+const seed = join(import.meta.dirname, 'seed.db');
+const root = join(import.meta.dirname, '../..');
 const cli = join(root, process.platform === 'win32' ? 'pocketapp.exe' : 'pocketapp');
 
 async function exportCopy(db) {
   const dir = await mkdtemp(join(tmpdir(), 'pocketapp-'));
-  const snapshot = join(dir, 'tasks.sqlite');
+  const snapshot = join(dir, 'snapshot.sqlite');
   const output = join(dir, 'pocketapp.html');
   try {
     db.prepare('VACUUM INTO ?').run(snapshot);
-    await promisify(execFile)(cli, ['pack', 'examples/tasks', '--db', snapshot, '-o', output], { cwd: root });
+    await promisify(execFile)(cli, ['pack', import.meta.dirname, '--db', snapshot, '-o', output], { cwd: root });
     return await readFile(output);
   } finally {
     await rm(snapshot, { force: true });
@@ -43,7 +42,7 @@ export function serve(filename, port) {
   });
   app.use(express.json());
   try {
-    db.exec('PRAGMA trusted_schema = OFF; PRAGMA secure_delete = ON; SELECT id, title, done FROM tasks LIMIT 0');
+    db.exec('PRAGMA trusted_schema = OFF; PRAGMA secure_delete = ON');
     routes(app, (sql, ...values) => db.prepare(sql).all(...values));
   } catch (error) {
     db.close();
@@ -55,7 +54,7 @@ export function serve(filename, port) {
     res.set('Cache-Control', 'no-store').attachment('pocketapp.html').send(bytes);
   });
   app.use('/api', (req, res) => res.status(404).json({ error: 'Route not found' }));
-  app.use(express.static(fileURLToPath(new URL('./public', import.meta.url))));
+  app.use(express.static(join(import.meta.dirname, 'public')));
   app.use((err, req, res, next) => {
     if (err.status === 400) return res.status(400).json({ error: 'Bad request' });
     next(err);
@@ -68,8 +67,8 @@ export function serve(filename, port) {
 if (import.meta.main) {
   const input = process.argv[2];
   if (process.argv.length > 3 || (input !== undefined && !existsSync(input))) {
-    throw new Error('Usage: npm start -- [existing tasks database]');
+    throw new Error('Expected a single existing SQLite file or no arguments.');
   }
-  const server = serve(input ?? new URL('./tasks.sqlite', import.meta.url), Number(process.env.PORT ?? 3000));
+  const server = serve(input ?? join(import.meta.dirname, 'tasks.sqlite'), Number(process.env.PORT ?? 3000));
   server.on('listening', () => console.log(`PocketApp  http://127.0.0.1:${server.address().port}`));
 }

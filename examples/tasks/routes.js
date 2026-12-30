@@ -80,6 +80,7 @@ function applyChanges(query, changes) {
 }
 
 export function routes(app, query) {
+  query('SELECT id, title, done FROM tasks LIMIT 0');
   trackCopies(query);
 
   app.get('/api/task-map', (req, res) => {

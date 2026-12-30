@@ -1,0 +1,52 @@
+namespace pocketapp
+
+const DB_TAG: str = r#"<script id="pocketapp-db" type="application/octet-stream">"#
+
+fn check_sidecars(path: str) needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
+    if std.sys.Fs.exists("$path-wal")? || std.sys.Fs.exists("$path-journal")? || std.sys.Fs.exists("$path-shm")? {
+        fail Invalid { message: "$path: use a closed SQLite snapshot without a WAL or journal" }
+    }
+}
+
+fn check_sqlite(bytes: [u8], path: str) fails { Invalid } {
+    if bytes.len() < 512 || !std.bytes.starts_with(bytes, "SQLite format 3\0") {
+        fail Invalid { message: "$path: expected a SQLite 3 database" }
+    }
+    let n = std.bytes.load_u16_be(bytes, 16).to_u64()
+    let page = if n == 1 { 65536u64 } else { n }
+    if page < 512 || (page & (page - 1)) != 0 || bytes.len() % page != 0 {
+        fail Invalid { message: "$path: invalid SQLite page size or incomplete page" }
+    }
+    // SQLite records a reliable page count only when the two change counters agree.
+    let pages = std.bytes.load_u32_be(bytes, 28).to_u64()
+    if pages != 0 && std.bytes.load_u32_be(bytes, 24) == std.bytes.load_u32_be(bytes, 92) && pages != bytes.len() / page {
+        fail Invalid { message: "$path: SQLite page count does not match the file" }
+    }
+    if bytes[100] != 5 && bytes[100] != 13 {
+        fail Invalid { message: "$path: invalid SQLite schema page" }
+    }
+}
+
+fn snapshot(html: str) -> Vec<u8> fails { Invalid } {
+    if std.text.count(html, DB_TAG) != 1 {
+        fail Invalid { message: "expected one PocketApp database" }
+    }
+    let start = (html.find(DB_TAG) ?? 0) + DB_TAG.len()
+    let end = html.find_from("</script>", start) ?? fail Invalid { message: "truncated database block" }
+    let bytes = try { std.enc.base64_decode_vec(html[start..end], .Standard)? } catch {
+        std.Malformed { .. } => fail Invalid { message: "invalid base64 in database block" }
+    }
+    check_sqlite(bytes, "embedded database")?
+    bytes
+}
+
+fn unpack(input: str, output: str) -> u64 needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
+    check_sidecars(output)?
+    let bytes = snapshot(source(input, 128 * 1024 * 1024)?)?
+    // Link the finished file exclusively so a returning copy cannot clobber a live database.
+    let file = std.sys.AtomicFile.create(output, 0o600)?
+    defer std.sys.AtomicFile.abort(move file)
+    file.write_all(bytes)?
+    std.sys.Fs.link_os(file.temp_path(), std.path.OsPath.from_str(output))?
+    bytes.len()
+}

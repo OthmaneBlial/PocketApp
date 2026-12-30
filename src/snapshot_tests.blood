@@ -1,0 +1,38 @@
+namespace pocketapp
+
+test "extract the exact bytes without running scripts or replacing a database" {
+    provide { std.sys.Host } {
+        let original = std.sys.Fs.read("examples/tasks/seed.db")?
+        let payload = std.enc.base64_str(original, .Standard)
+        let html = "<script>throw 'do not execute'</script>$DB_TAG$payload</script>"
+        assert std.bytes.eq(snapshot(html)?, original)
+        provide { std.sys.MemFs } {
+            std.sys.write_text("copy.html", html)?
+            assert unpack("copy.html", "tasks.sqlite")? == original.len()
+            assert std.bytes.eq(std.sys.Fs.read("tasks.sqlite")?, original)
+            std.sys.write_text("live.db", "existing data")?
+            let refused = try { unpack("copy.html", "live.db")? == 0 } catch {
+                std.sys.IoError { kind: .Exists, .. } => true
+                _ => ?
+            }
+            assert refused
+            assert source("live.db")? == "existing data"
+        }
+    }
+}
+
+test "reject missing, duplicated, incomplete and malformed payloads" {
+    for html in ["", "$DB_TAG$DB_TAG", DB_TAG, "$DB_TAG???</script>", "${DB_TAG}YWJj</script>"] {
+        assert (try snapshot(html)).is_err()
+    }
+}
+
+test "validate the first b-tree page and current page count" {
+    provide { std.sys.Host } {
+        let bytes = std.sys.Fs.read("examples/tasks/seed.db")?
+        assert (try check_sqlite(bytes, "seed")).is_ok()
+        assert (try check_sqlite(bytes[0..1024], "cut")).is_err()
+        bytes[100] = 0
+        assert (try check_sqlite(bytes, "bad")).is_err()
+    }
+}

@@ -25,6 +25,16 @@ blood build --frozen --release
 
 [The CLI](src/main.blood) and [the document builder](src/pack.blood) are written in Blood. The builder reads the application and runtime files directly, encodes the JavaScript modules and SQLite bytes, and writes the HTML atomically. It can replace an earlier build. It refuses to overwrite a browser export or an unrelated file.
 
+## Get the database back
+
+Extract the SQLite file from a downloaded copy without running any of the HTML or JavaScript.
+
+```sh
+./pocketapp unpack pocketapp.html -o returned.sqlite
+```
+
+[The extractor](src/snapshot.blood) reads a single database block, checks the base64 and [SQLite header and page layout](https://www.sqlite.org/fileformat2.html), and writes the original bytes. Use a new `.sqlite` or `.db` path on a filesystem that supports hard links. Input HTML is limited to 128 MiB. Treat returned databases as untrusted data.
+
 ## Run the same app on Express
 
 After `npm ci`, run `npm start` and open [the app](http://127.0.0.1:3000/) or [the JSON API](http://127.0.0.1:3000/api/tasks). The [server](examples/tasks/server.js) copies the six fictional tasks in `seed.db` to `examples/tasks/tasks.sqlite` on first use. Later runs keep your edits there.

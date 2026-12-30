@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { exercise, rows, seed } from './contract.js';
 import { changeList, checkList, removed, rename, title } from './ui.js';
@@ -8,6 +9,37 @@ import { contents, download, engine, offline, snapshot } from './browser.js';
 
 const dir = join('build', engine);
 mkdirSync(dir, { recursive: true });
+
+test('read another copy as SQLite data and ignore all its HTML and scripts', async () => {
+  const file = join(dir, 'unrelated.sqlite');
+  writeFileSync(file, readFileSync(seed));
+  const db = new DatabaseSync(file);
+  db.exec('CREATE VIEW unrelated AS SELECT * FROM tasks');
+  db.close();
+  await offline('demo.html', async page => {
+    const result = await page.evaluate(async unrelated => {
+      const { request, readCopy, exportCopy } = window.pocketapp;
+      const original = document.querySelector('#pocketapp-db');
+      const foreign = original.cloneNode();
+      foreign.textContent = unrelated;
+      const input = text => readCopy(new File([text], 'other.html'), '/api/tasks');
+      const copy = await exportCopy().text();
+      await request('/api/tasks/2', { method: 'DELETE' });
+      const other = await input('<script>window.injected=true</script><img src="https://invalid.test/">' + copy);
+      const invalid = ['', copy + copy, foreign.outerHTML, original.outerHTML.slice(0, -3),
+        original.outerHTML.replace(original.textContent, '!!!!')];
+      return {
+        incoming: await other.json(),
+        localCount: (await (await request('/api/tasks')).json()).length,
+        rejected: (await Promise.allSettled(invalid.map(input))).map(item => item.status),
+        injected: Boolean(window.injected)
+      };
+    }, readFileSync(file).toString('base64'));
+    assert.deepEqual(result, {
+      incoming: rows(seed), localCount: 5, rejected: Array(5).fill('rejected'), injected: false
+    });
+  });
+});
 
 test('a damaged SQLite page stops startup before edits or export', async () => {
   const file = join(dir, 'damaged.html');

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdtempSync, unlinkSync, rmdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, unlinkSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -67,6 +67,11 @@ test('export from mobile Express, stop the server, edit offline and export again
   assert.deepEqual(contents(sent), expected);
   await offline(sent, async copy => {
     await checkList(copy);
+    const initial = await copy.evaluate(async html => {
+      const response = await window.pocketapp.readCopy(new File([html], 'demo.html'), '/api/tasks');
+      return response.json();
+    }, readFileSync('demo.html', 'utf8'));
+    assert.deepEqual(initial, rows(seed));
     await rename(copy, title, 'Nouveau parcours');
     await download(copy, returned);
   });

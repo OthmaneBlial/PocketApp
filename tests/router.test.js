@@ -8,6 +8,18 @@ import { routes } from '../examples/tasks/routes.js';
 import { createRequest } from '../runtime/router.js';
 import { exercise, rows, seed } from './contract.js';
 
+test('opening a pre-key Tasks database upgrades it without changing its rows', async t => {
+  const SQL = await initSqlJs();
+  const db = new SQL.Database(readFileSync(seed));
+  t.after(() => db.close());
+  db.run('DROP TRIGGER track_task; DROP TABLE task_keys');
+  const request = createRequest(routes, db);
+  assert.deepEqual(await (await request('/api/tasks')).json(), rows(seed));
+  const original = await (await request('/api/task-map')).json();
+  assert.equal(Object.keys(original).length, 6);
+  assert.equal(original['1'.padStart(32, '0')].title, rows(seed)[0].title);
+});
+
 test('a SQLite error on the second change rolls back the first change too', async t => {
   const SQL = await initSqlJs();
   const db = new SQL.Database(readFileSync(seed));

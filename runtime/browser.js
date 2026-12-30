@@ -13,6 +13,18 @@ function decode(text) {
     : Uint8Array.from(atob(text), char => char.charCodeAt(0));
 }
 
+function checkDatabase(db) {
+  if (db.exec('PRAGMA quick_check(1)')[0].values[0][0] !== 'ok') {
+    throw new Error('Invalid SQLite snapshot');
+  }
+}
+
+function schema(db) {
+  return JSON.stringify(db.exec('SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY type, name'));
+}
+
+const settings = 'PRAGMA trusted_schema = OFF; PRAGMA secure_delete = ON';
+
 async function openFile(routes) {
   // Keep the unrendered document so edits and form fields never become HTML.
   const template = document.documentElement.cloneNode(true);
@@ -22,19 +34,39 @@ async function openFile(routes) {
   const wasmBinary = new Uint8Array(await new Response(stream).arrayBuffer());
   const SQL = await initSqlJs({ wasmBinary });
   const db = new SQL.Database(decode(snapshot.textContent));
-  if (db.exec('PRAGMA quick_check')[0].values[0][0] !== 'ok') {
-    throw new Error('Invalid SQLite snapshot');
+  db.run(settings);
+  checkDatabase(db);
+
+  async function readCopy(file, path) {
+    if (file.size > 32 * 1024 * 1024) throw new Error('Copy too large');
+    // Read only the inert database block. Never parse the other document as HTML.
+    const tag = snapshot.cloneNode().outerHTML.split('>')[0] + '>';
+    const parts = (await file.text()).split(tag, 3);
+    const encoded = parts[1]?.split('<', 1)[0];
+    if (parts.length !== 2 || !encoded || !parts[1].startsWith('<\/script>', encoded.length)) {
+      throw new Error('Expected one database block');
+    }
+    const bytes = decode(encoded);
+    if (bytes.length > 16 * 1024 * 1024 || encode(bytes) !== encoded) throw new Error('Invalid data');
+    const other = new SQL.Database(bytes);
+    try {
+      other.run('PRAGMA trusted_schema = OFF; PRAGMA query_only = ON');
+      if (schema(other) !== schema(db)) throw new Error('Different schema');
+      checkDatabase(other);
+      return await createRequest(routes, other)(path);
+    } finally {
+      other.close();
+    }
   }
-  db.run('PRAGMA secure_delete = ON');
 
   function exportCopy() {
     snapshot.textContent = encode(db.export());
     // sql.js reopens the database on export and resets connection pragmas.
-    db.run('PRAGMA secure_delete = ON');
+    db.run(settings);
     return new Blob(['<!doctype html>\n', template.outerHTML], { type: 'text/html;charset=utf-8' });
   }
 
-  return { request: createRequest(routes, db), exportCopy };
+  return { request: createRequest(routes, db), exportCopy, readCopy };
 }
 
 async function start(routesUrl, clientUrl) {

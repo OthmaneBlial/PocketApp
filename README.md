@@ -35,6 +35,12 @@ Extract the SQLite file from a downloaded copy without running any of the HTML o
 
 [The extractor](src/snapshot.blood) reads a single database block, checks the base64 and [SQLite header and page layout](https://www.sqlite.org/fileformat2.html), and writes the original bytes. Use a new `.sqlite` or `.db` path on a filesystem that supports hard links. Input HTML is limited to 128 MiB. Treat returned databases as untrusted data.
 
+To keep working on a trusted Tasks copy in Express, run `npm start -- returned.sqlite`. Changes go into that database. Stop the server, then pack the updated data with the current application code.
+
+```sh
+./pocketapp pack examples/tasks --db returned.sqlite -o updated.html
+```
+
 ## Run the same app on Express
 
 After `npm ci`, run `npm start` and open [the app](http://127.0.0.1:3000/) or [the JSON API](http://127.0.0.1:3000/api/tasks). The [server](examples/tasks/server.js) copies the six fictional tasks in `seed.db` to `examples/tasks/tasks.sqlite` on first use. Later runs keep your edits there.
@@ -51,7 +57,7 @@ PocketApp packs apps that follow [the example layout](examples/tasks). It reads 
 | [public/app.css](examples/tasks/public/app.css) | Styles inlined by the builder |
 | [public/client.js](examples/tasks/public/client.js) | Browser UI using `window.pocketapp.request` in the file and `fetch` on the server |
 | [routes.js](examples/tasks/routes.js) | A browser-compatible module exporting `routes(app, query)` |
-| [seed.db](examples/tasks/seed.db) | The initial SQLite 3 file, including its schema and data |
+| [seed.db](examples/tasks/seed.db) | Default SQLite 3 file, including schema and data. An explicit `--db` replaces this input. |
 
 The builder adds `runtime/router.js`, `runtime/browser.js`, `node_modules/sql.js/dist/sql-wasm-inline.js` (including WebAssembly), and `node_modules/sql.js/LICENSE`. It skips the live server database, `server.js`, environment files, and all other application files.
 

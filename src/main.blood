@@ -3,20 +3,23 @@ namespace pocketapp
 pub fn main() -> u8 fails { std.sys.IoError } {
     provide { std.sys.Host } {
         let args = std.os.args()
-        let usage = "Usage: pocketapp pack APP -o OUTPUT.html\n       pocketapp unpack COPY.html -o NEW.sqlite"
+        let usage = "Usage: pocketapp pack APP [--db SNAPSHOT] -o OUTPUT.html\n       pocketapp unpack COPY.html -o NEW.sqlite"
         if args.len() == 1 && args[0] == "--help" {
             std.sys.Stdio.write_out("$usage\n")?
             return 0
         }
-        if args.len() != 4 || args[1].is_empty() || args[2] != "-o" {
+        if (args.len() != 4 && args.len() != 6) || args[1].is_empty() || args[args.len() - 2] != "-o" {
             std.sys.Stdio.eprintln(usage)
             return 2
         }
+        let output = args[args.len() - 1]
         let size = try {
-            if args[0] == "pack" && args[3].ends_with(".html") {
-                pack(args[1], args[3])?
-            } else if args[0] == "unpack" && (args[3].ends_with(".sqlite") || args[3].ends_with(".db")) {
-                unpack(args[1], args[3])?
+            if args[0] == "pack" && output.ends_with(".html") &&
+                (args.len() == 4 || (args[2] == "--db" && !args[3].is_empty())) {
+                let db = if args.len() == 6 { args[3].clone() } else { "${args[1]}/seed.db" }
+                pack(args[1], output, db)?
+            } else if args[0] == "unpack" && args.len() == 4 && (output.ends_with(".sqlite") || output.ends_with(".db")) {
+                unpack(args[1], output)?
             } else {
                 std.sys.Stdio.eprintln(usage)
                 return 2
@@ -31,7 +34,7 @@ pub fn main() -> u8 fails { std.sys.IoError } {
                 return 1
             }
         }
-        std.sys.Stdio.write_out("${args[1]} -> ${args[3]} ($size bytes)\n")?
+        std.sys.Stdio.write_out("${args[1]} -> $output ($size bytes)\n")?
         0
     }
 }

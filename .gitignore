@@ -5,4 +5,8 @@
 /pocketapp.exe
 node_modules/
 *.sqlite*
+*.db
+*.db-*
+!examples/tasks/seed.db
+/pocketapp.html
 .env*

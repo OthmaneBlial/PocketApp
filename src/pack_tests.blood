@@ -2,7 +2,7 @@ namespace pocketapp
 
 test "build the file from the exact application inputs" {
     provide { std.sys.Host } {
-        let html = document("examples/tasks")?
+        let html = document("examples/tasks", "examples/tasks/seed.db")?
         assert html.starts_with(BUILD_MARK)
         assert !html.contains(STYLES)
         assert !html.contains(CLIENT)
@@ -17,7 +17,7 @@ test "build the file from the exact application inputs" {
 test "leave existing files untouched on failure" {
     provide { std.sys.MemFs } {
         std.sys.write_text("copy.html", "<!doctype html>\nMy edited copy")?
-        let refused = try { pack("app", "copy.html")? == 0 } catch {
+        let refused = try { pack("app", "copy.html", "seed.db")? == 0 } catch {
             Invalid { message } => message.contains("refusing to replace")
             _ => ?
         }
@@ -28,7 +28,7 @@ test "leave existing files untouched on failure" {
         std.sys.write_text("build.html", previous)?
         std.sys.Fs.make_dir_all("app/public")?
         std.sys.write_text("app/public/index.html", "<!doctype html><head>$STYLES$CLIENT$CLIENT")?
-        let duplicate = try { pack("app", "build.html")? == 0 } catch {
+        let duplicate = try { pack("app", "build.html", "seed.db")? == 0 } catch {
             Invalid { message } => message.contains("exactly one")
             _ => ?
         }

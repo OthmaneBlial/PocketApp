@@ -103,6 +103,38 @@ test('keep keyboard focus in the list and reopen an empty checklist without rese
   assert.deepEqual(contents(reused), [{ id: 7, title: 'Repartir au lac', done: false }]);
 });
 
+test('two exports in one tab stay independent with browser storage blocked', async () => {
+  const first = join(dir, 'first.html');
+  const second = join(dir, 'second.html');
+  const original = rows(seed)[0].title;
+  await offline('demo.html', async page => {
+    await page.addInitScript(() => {
+      for (const key of ['localStorage', 'sessionStorage', 'indexedDB', 'caches', 'storage']) {
+        Object.defineProperty(key === 'storage' ? navigator : window, key, {
+          get() {
+            console.error('Unexpected storage access', key);
+            throw new DOMException('Storage disabled', 'SecurityError');
+          }
+        });
+      }
+    });
+    await page.reload();
+    const warns = () => page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+    await rename(page, original, 'Carte du matin');
+    assert.ok(await warns());
+    await download(page, first);
+    assert.ok(!await warns());
+    await rename(page, 'Carte du matin', 'Carte du soir');
+    assert.ok(await warns());
+    await download(page, second);
+    assert.ok(!await warns());
+    await page.reload();
+    await page.getByText(original, { exact: true }).waitFor();
+  });
+  assert.equal(contents(first)[0].title, 'Carte du matin');
+  assert.equal(contents(second)[0].title, 'Carte du soir');
+});
+
 test('export, reopen on a fresh profile, edit, export again and reopen', async () => {
   const returned = process.env.POCKETAPP_RETURNED;
   const inbox = returned ?? process.env.POCKETAPP_INBOX;

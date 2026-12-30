@@ -80,8 +80,11 @@ The injected `query(sql, ...values)` runs one prepared statement with positional
 | `POST /api/tasks` | `{"title":"Pack a map"}` | `201` with the created task |
 | `PATCH /api/tasks/:id` | `{"title":"Pack two maps","done":true}` (either field or both) | `200` with the updated task |
 | `DELETE /api/tasks/:id` | — | `204` with an empty body |
+| `GET /api/task-map` | — | `200` with a map of stable task keys to `{title, done}` or `null` for a deletion |
 
 Tasks have a positive integer `id`, a trimmed `title` of 1–160 UTF-16 code units and a boolean `done`. Invalid input returns `400`. Missing tasks and unmatched API routes return `404`. Middleware chains, query parsing, cookies, authentication, streaming and Node-only code are outside this adapter.
+
+The Tasks example records a separate key per task in SQLite. Two people can both create task `7` offline and their additions have different keys. Deleting a task keeps its key and discards the title. On first opening an older database, the app recognizes the six shared seed IDs and assigns independent keys to later additions.
 
 ## Verify the round trip
 

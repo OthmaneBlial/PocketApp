@@ -7,7 +7,46 @@ function task(row) {
   return { ...row, done: Boolean(row.done) };
 }
 
+function transaction(query, work) {
+  query('BEGIN IMMEDIATE');
+  try {
+    const result = work();
+    query('COMMIT');
+    return result;
+  } catch (error) {
+    query('ROLLBACK');
+    throw error;
+  }
+}
+
+function trackCopies(query) {
+  if (query("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'task_keys'").length) return;
+  transaction(query, () => {
+    query(`CREATE TABLE task_keys (
+      id INTEGER PRIMARY KEY,
+      uid TEXT NOT NULL UNIQUE DEFAULT (lower(hex(randomblob(16))))
+    ) STRICT`);
+    // Older copies share just the six original IDs. New rows get independent keys.
+    query(`INSERT INTO task_keys (id, uid)
+      SELECT id, CASE WHEN id BETWEEN 1 AND 6 THEN printf('%032x', id)
+        ELSE lower(hex(randomblob(16))) END FROM tasks`);
+    query(`CREATE TRIGGER track_task AFTER INSERT ON tasks BEGIN
+      INSERT INTO task_keys (id) VALUES (NEW.id) ON CONFLICT(id) DO NOTHING;
+    END`);
+  });
+}
+
 export function routes(app, query) {
+  trackCopies(query);
+
+  app.get('/api/task-map', (req, res) => {
+    // A surviving key without a task records a deletion without keeping the title.
+    const rows = query(`SELECT uid, title, done FROM task_keys
+      LEFT JOIN tasks USING (id) ORDER BY task_keys.id`);
+    res.json(Object.fromEntries(rows.map(({ uid, title, done }) =>
+      [uid, title === null ? null : { title, done: Boolean(done) }])));
+  });
+
   function byId(handler) {
     return (req, res) => {
       const { id } = req.params;

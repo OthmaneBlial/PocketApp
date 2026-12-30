@@ -21,6 +21,13 @@ export async function exercise(send, readRows) {
   const added = { id: 7, title, done: false };
   const missing = { error: 'Task not found' };
 
+  async function taskMap() {
+    const { status, body } = await send('/api/task-map');
+    assert.equal(status, 200);
+    assert.deepEqual(Object.values(body).filter(Boolean), tasks.map(({ title, done }) => ({ title, done })));
+    return body;
+  }
+
   async function check(method, path, status, expected, body) {
     const options = { method };
     if (body !== undefined) {
@@ -32,6 +39,8 @@ export async function exercise(send, readRows) {
     assert.deepEqual(await readRows(method, status), tasks, 'SQLite after ' + method + ' ' + path);
   }
 
+  const initial = await taskMap();
+  assert.equal(Object.keys(initial).length, 6);
   await check('GET', '', 200, tasks);
   await check('GET', '/%31', 200, tasks[0]);
   await check('GET', '/42', 404, missing);
@@ -43,6 +52,9 @@ export async function exercise(send, readRows) {
   }
   tasks.push(added);
   await check('POST', '', 201, added, { title: '  ' + title + '  ' });
+  const keys = Object.keys(await taskMap());
+  assert.deepEqual(keys.slice(0, 6), Object.keys(initial));
+  assert.match(keys[6], /^[0-9a-f]{32}$/);
   await check('GET', '/7', 200, added);
   for (const patch of [{}, { done: 1 }, { title: '  ', done: true }]) {
     await check('PATCH', '/7', 400, { error: 'Invalid update' }, patch);
@@ -58,5 +70,9 @@ export async function exercise(send, readRows) {
   await check('DELETE', '/2', 204, null);
   await check('DELETE', '/2', 404, missing);
   await check('GET', '', 200, tasks);
+  const current = await taskMap();
+  assert.deepEqual(Object.keys(current), keys);
+  assert.equal(current[keys[1]], null);
+  assert.deepEqual(current[keys[6]], { title: added.title, done: false });
   return tasks;
 }

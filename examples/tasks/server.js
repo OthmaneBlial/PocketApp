@@ -36,19 +36,19 @@ export function serve(filename, port) {
     throw new Error('The seed database is read-only. Work on a copy.');
   }
   const db = new DatabaseSync(filename);
-  try {
-    db.exec('PRAGMA trusted_schema = OFF; SELECT id, title, done FROM tasks LIMIT 0');
-  } catch (error) {
-    db.close();
-    throw error;
-  }
   const app = express();
   app.use((req, res, next) => {
     if (!['localhost', '127.0.0.1'].includes(req.hostname)) return res.sendStatus(403);
     next();
   });
   app.use(express.json());
-  routes(app, (sql, ...values) => db.prepare(sql).all(...values));
+  try {
+    db.exec('PRAGMA trusted_schema = OFF; PRAGMA secure_delete = ON; SELECT id, title, done FROM tasks LIMIT 0');
+    routes(app, (sql, ...values) => db.prepare(sql).all(...values));
+  } catch (error) {
+    db.close();
+    throw error;
+  }
   app.post('/api/export', async (req, res) => {
     if (req.get('X-PocketApp') !== 'export') return res.sendStatus(403);
     const bytes = await exportCopy(db);

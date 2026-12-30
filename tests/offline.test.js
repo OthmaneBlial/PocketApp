@@ -50,11 +50,16 @@ test('export, reopen on a fresh profile, edit, export again and reopen', async (
     });
   }
   assert.deepEqual(contents(first), expected);
+  assert.ok(!snapshot(first).includes(removed));
   const html = readFileSync(first, 'utf8');
   assert.ok(!html.includes(title) && !html.includes('Unsubmitted draft'));
   const next = 'Acheter une boussole 🧭';
+  const keys = page => page.evaluate(async () =>
+    Object.keys(await (await window.pocketapp.request('/api/task-map')).json()));
+  let firstKeys;
   await offline(first, async page => {
     await checkList(page);
+    firstKeys = await keys(page);
     await rename(page, title, next);
     await download(page, second);
   });
@@ -62,6 +67,7 @@ test('export, reopen on a fresh profile, edit, export again and reopen', async (
   expected.at(-1).title = next;
   assert.deepEqual(contents(second), expected);
   await offline(second, async page => {
+    assert.deepEqual(await keys(page), firstKeys);
     assert.equal(await page.getByRole('checkbox', { name: next }).isChecked(), true);
     assert.equal(await page.getByRole('checkbox', { name: removed }).count(), 0);
     assert.equal(await page.getByRole('checkbox').count(), expected.length);

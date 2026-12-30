@@ -16,7 +16,7 @@ pub fn main() -> u8 fails { std.sys.IoError } {
         let size = try {
             if args[0] == "pack" && output.ends_with(".html") &&
                 (args.len() == 4 || (args[2] == "--db" && !args[3].is_empty())) {
-                let db = if args.len() == 6 { args[3].clone() } else { "${args[1]}/seed.db" }
+                let db: Option<str> = if args.len() == 6 { .Some(args[3].clone()) } else { .None }
                 pack(args[1], output, db)?
             } else if args[0] == "unpack" && args.len() == 4 && (output.ends_with(".sqlite") || output.ends_with(".db")) {
                 unpack(args[1], output)?

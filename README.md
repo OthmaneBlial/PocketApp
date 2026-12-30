@@ -31,7 +31,9 @@ npm run build
 
 [The CLI](src/main.blood) and [the document builder](src/pack.blood) are written in Blood. The build [embeds the browser runtime and SQLite](src/runtime.blood) in a single native executable. Move `pocketapp` onto your PATH and run `pocketapp pack path/to/app -o demo.html` from any directory. Once built, packing and unpacking require neither Node.js nor the Blood compiler.
 
-The builder encodes the application modules and SQLite bytes and writes the HTML atomically. It can replace an earlier build. It refuses to overwrite a browser export or an unrelated file. For development, `blood build --frozen --release` produces a CLI that reads the runtime files from the repository root on every pack.
+The builder encodes the application modules and SQLite bytes and writes the HTML atomically. Only a file marked as a **seed build** can be replaced. Browser downloads, Express exports, explicit `--db` snapshots and older builds are protected. Use a new output name for each version of your data.
+
+For development, `blood build --frozen --release` produces a CLI that reads the runtime files from the repository root on every pack.
 
 ## Get the database back
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import test from 'node:test';
@@ -68,6 +68,13 @@ test('unpack, continue in Express, then repack with the same SQLite bytes', asyn
   execFileSync(cli, ['pack', 'examples/tasks', '--db', copy, '-o', updated]);
   assert.equal(readFileSync(updated, 'utf8'), trusted);
   assert.ok(readFileSync(copy, 'utf8').includes('window.untrusted'));
+  const refused = spawnSync(cli, ['pack', 'examples/tasks', '-o', updated], { encoding: 'utf8' });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /refusing to replace/);
+  assert.equal(readFileSync(updated, 'utf8'), trusted);
+  if (process.platform !== 'win32') {
+    for (const path of [file, updated]) assert.equal(statSync(path).mode & 0o077, 0);
+  }
   assert.throws(() => serve(seed, 0), /read-only/);
   assert.equal(rows(seed).length, 6);
 });

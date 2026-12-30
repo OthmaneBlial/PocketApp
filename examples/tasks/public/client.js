@@ -87,7 +87,7 @@ async function save(method, id, body, checkbox) {
     if (!response.ok) throw new Error('Écriture impossible');
     if (!id) add.reset();
     if (exportCopy) {
-      notice.textContent = 'Modifications à exporter. ' + hint;
+      notice.textContent = 'Modifications en mémoire. Exportez votre copie avant de fermer.';
       window.addEventListener('beforeunload', warn);
     }
     await load();
@@ -112,7 +112,7 @@ download.onclick = () => {
   try {
     exportCopy();
     window.removeEventListener('beforeunload', warn);
-    notice.textContent = 'Copie créée. Retrouvez le fichier HTML dans vos téléchargements.';
+    notice.textContent = 'Export lancé. Vérifiez vos téléchargements avant de fermer cet onglet.';
   } catch {
     notice.textContent = 'Échec de l’export. Gardez cet onglet ouvert et réessayez.';
   }

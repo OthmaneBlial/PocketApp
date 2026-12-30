@@ -11,7 +11,9 @@ async function openFile(routes) {
   // Keep the unrendered document so edits and form fields never become HTML.
   const template = document.documentElement.cloneNode(true);
   const snapshot = template.querySelector('#pocketapp-db');
-  const bytes = Uint8Array.from(atob(snapshot.textContent), char => char.charCodeAt(0));
+  const bytes = Uint8Array.fromBase64
+    ? Uint8Array.fromBase64(snapshot.textContent)
+    : Uint8Array.from(atob(snapshot.textContent), char => char.charCodeAt(0));
   const SQL = await initSqlJs();
   const db = new SQL.Database(bytes);
   if (db.exec('PRAGMA quick_check')[0].values[0][0] !== 'ok') {
@@ -32,4 +34,18 @@ async function openFile(routes) {
   }
 
   return { request: createRequest(routes, db), exportCopy };
+}
+
+async function start(routesUrl, clientUrl) {
+  try {
+    const { routes } = await import(routesUrl);
+    window.pocketapp = await openFile(routes);
+    await import(clientUrl);
+  } catch (error) {
+    console.warn('PocketApp', error);
+    const message = document.createElement('p');
+    message.setAttribute('role', 'alert');
+    message.textContent = document.body.dataset.openError || 'PocketApp could not open this file.';
+    document.body.replaceChildren(message);
+  }
 }

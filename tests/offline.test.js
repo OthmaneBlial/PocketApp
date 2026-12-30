@@ -46,7 +46,7 @@ async function offline(file, use) {
     });
     await page.goto(url);
     assert.equal(await page.evaluate(() => navigator.onLine), false);
-    await page.getByRole('button', { name: 'Exporter ma copie' }).waitFor();
+    await page.locator('#export:visible, [role=alert]:visible').first().waitFor();
     await use(page);
     assert.deepEqual(errors, [], 'Unexpected requests or browser errors');
     console.log(engine, file, 'offline, no external requests or page errors');
@@ -54,6 +54,18 @@ async function offline(file, use) {
     await context.close();
   }
 }
+
+test('a damaged SQLite page stops startup before edits or export', async () => {
+  const file = join(dir, 'damaged.html');
+  const db = snapshot('demo.html');
+  const original = db.toString('base64');
+  db[100] = 0; // Invalid b-tree page type immediately after the SQLite header.
+  writeFileSync(file, readFileSync('demo.html', 'utf8').replace(original, db.toString('base64')));
+  await offline(file, async page => {
+    assert.match(await page.getByRole('alert').innerText(), /Impossible d’ouvrir/);
+    assert.equal(await page.getByRole('button').count(), 0);
+  });
+});
 
 async function download(page, file) {
   const [copy] = await Promise.all([

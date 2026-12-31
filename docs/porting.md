@@ -56,6 +56,6 @@ node examples/trip/server.js
 
 Replace the seed, handlers and UI together. Keep the [five input files](../README.md#what-goes-into-the-file) and use only the [supported Express features](../README.md#supported-express-subset). An app that needs a private API key or a trusted authorization check must keep that operation on a server. Recipients can inspect the code and data in an offline file.
 
-The example server locates the CLI two directories above itself and packs the directory containing `server.js`. For an app outside this repository, adjust the CLI path or use your own Express server. The standalone `pocketapp pack` command works with either setup.
+The example server locates the CLI two directories above itself and packs the directory containing `server.js`. For an app elsewhere, set `POCKETAPP_CLI` to the executable path when starting the server. Relative paths resolve from your working directory. For example, from the PocketApp repository root run `POCKETAPP_CLI="$PWD/pocketapp" node /path/to/trip/server.js`.
 
 The [inventory test](../tests/portable.test.js) replaces the checklist with a different SQLite schema and a two-parameter route. It opens both the server export and the browser export offline.

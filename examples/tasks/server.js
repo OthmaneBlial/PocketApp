@@ -3,14 +3,16 @@ import { execFile } from 'node:child_process';
 import { constants, copyFileSync, existsSync, statSync } from 'node:fs';
 import { mkdtemp, readFile, rm, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { promisify } from 'node:util';
 import { routes } from './routes.js';
 
 const seed = join(import.meta.dirname, 'seed.db');
 const root = join(import.meta.dirname, '../..');
-const cli = join(root, process.platform === 'win32' ? 'pocketapp.exe' : 'pocketapp');
+const cli = process.env.POCKETAPP_CLI
+  ? resolve(process.env.POCKETAPP_CLI)
+  : join(root, process.platform === 'win32' ? 'pocketapp.exe' : 'pocketapp');
 
 async function exportCopy(db, format) {
   const dir = await mkdtemp(join(tmpdir(), 'pocketapp-'));

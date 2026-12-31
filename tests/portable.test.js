@@ -11,7 +11,8 @@ import { download, offline } from './browser.js';
 const cli = resolve(process.platform === 'win32' ? 'pocketapp.exe' : 'pocketapp');
 
 test('pack a different Express app with two route parameters and only the five public inputs', async t => {
-  const dir = mkdtempSync(join('build', 'PocketApp café '));
+  const workspace = mkdtempSync(join('build', 'PocketApp café '));
+  const dir = join(workspace, 'inventory');
   const html = join(dir, 'counter.html');
   const copy = join(dir, 'copy.html');
   const live = join(dir, 'stock.sqlite');
@@ -51,12 +52,13 @@ test('pack a different Express app with two route parameters and only the five p
       });
     }`
   };
-  mkdirSync(join(dir, 'public'));
+  mkdirSync(join(dir, 'public'), { recursive: true });
   t.after(() => {
     for (const name of Object.keys(files)) rmSync(join(dir, name), { force: true });
     for (const path of [html, copy, seed, live, exported]) rmSync(path, { force: true });
     rmdirSync(join(dir, 'public'));
     rmdirSync(dir);
+    rmdirSync(workspace);
   });
   for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
   const db = new DatabaseSync(seed);
@@ -68,6 +70,12 @@ test('pack a different Express app with two route parameters and only the five p
   assert.ok(!built.includes(secret) && !built.includes(Buffer.from(secret).toString('base64')));
   assert.ok(built.includes(files['public/app.css']));
 
+  const previous = process.env.POCKETAPP_CLI;
+  process.env.POCKETAPP_CLI = cli;
+  t.after(() => {
+    if (previous === undefined) delete process.env.POCKETAPP_CLI;
+    else process.env.POCKETAPP_CLI = previous;
+  });
   const { serve } = await import(pathToFileURL(join(dir, 'server.js')));
   const server = serve(live, 0);
   await once(server, 'listening');

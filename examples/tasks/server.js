@@ -12,12 +12,13 @@ const seed = join(import.meta.dirname, 'seed.db');
 const root = join(import.meta.dirname, '../..');
 const cli = join(root, process.platform === 'win32' ? 'pocketapp.exe' : 'pocketapp');
 
-async function exportCopy(db) {
+async function exportCopy(db, format) {
   const dir = await mkdtemp(join(tmpdir(), 'pocketapp-'));
   const snapshot = join(dir, 'snapshot.sqlite');
   const output = join(dir, 'pocketapp.html');
   try {
     db.prepare('VACUUM INTO ?').run(snapshot);
+    if (format === 'sqlite') return await readFile(snapshot);
     await promisify(execFile)(cli, ['pack', import.meta.dirname, '--db', snapshot, '-o', output], { cwd: root });
     return await readFile(output);
   } finally {
@@ -50,8 +51,12 @@ export function serve(filename, port) {
   }
   app.post('/api/export', async (req, res) => {
     if (req.get('X-PocketApp') !== 'export') return res.sendStatus(403);
-    const bytes = await exportCopy(db);
-    res.set('Cache-Control', 'no-store').attachment('pocketapp.html').send(bytes);
+    const format = req.query.format ?? 'html';
+    if (format !== 'html' && format !== 'sqlite') return res.status(400).json({ error: 'Invalid export format' });
+    const bytes = await exportCopy(db, format);
+    res.set('Cache-Control', 'no-store').attachment('pocketapp.' + format);
+    if (format === 'sqlite') res.type('application/vnd.sqlite3');
+    res.send(bytes);
   });
   app.use('/api', (req, res) => res.status(404).json({ error: 'Route not found' }));
   app.use(express.static(join(import.meta.dirname, 'public')));

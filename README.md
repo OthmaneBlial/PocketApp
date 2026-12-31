@@ -77,6 +77,8 @@ After `npm ci`, run `npm start` and open [the app](http://127.0.0.1:3000/) or [t
 
 Click **Exporter ma copie** on the server to take the list offline. The server uses SQLite's [VACUUM INTO](https://www.sqlite.org/lang_vacuum.html#vacuuminto) to take a consistent snapshot, then calls the same Blood CLI to pack it. You can stop Express as soon as the download finishes. Later edits on the server and in the file are independent.
 
+For a SQLite backup of the running server, send `POST /api/export?format=sqlite` with the header `X-PocketApp: export`. This downloads the same consistent snapshot as `pocketapp.sqlite`, including committed changes in the write-ahead log. Omitting `format` returns the full HTML app.
+
 Both modes run [the same route handlers and SQL](examples/tasks/routes.js). Express receives HTTP requests and uses Node's built-in SQLite driver. In the file, the [local adapter](runtime/router.js) dispatches requests in memory and runs SQLite through [sql.js](https://github.com/sql-js/sql.js). The [export code](runtime/browser.js) inserts the current database into a clean copy of the page, so task text and unfinished form fields never become HTML markup.
 
 ## What goes into the file

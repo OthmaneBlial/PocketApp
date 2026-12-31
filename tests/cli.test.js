@@ -105,9 +105,10 @@ test('unpack, continue in Express, then repack with the same SQLite bytes', asyn
   const updated = join(dir, 'new-code.html');
   const liveCopy = join(dir, 'live.html');
   const liveDb = join(dir, 'live.sqlite');
+  const backup = join(dir, 'backup.sqlite');
   t.after(() => {
     for (const path of [copy, updated, liveCopy]) rmSync(path, { force: true });
-    for (const db of [file, result, liveDb]) {
+    for (const db of [file, result, liveDb, backup]) {
       for (const suffix of ['', '-wal', '-shm']) rmSync(db + suffix, { force: true });
     }
     rmdirSync(dir);
@@ -130,12 +131,24 @@ test('unpack, continue in Express, then repack with the same SQLite bytes', asyn
     assert.equal(live.status, 1);
     assert.match(live.stderr, /WAL/);
 
-    const exported = await fetch(url + '/api/export', { method: 'POST', headers: { 'X-PocketApp': 'export' } });
+    const options = { method: 'POST', headers: { 'X-PocketApp': 'export' } };
+    const endpoint = url + '/api/export?format=sqlite';
+    assert.equal((await fetch(endpoint, { method: 'POST' })).status, 403);
+    assert.equal((await fetch(endpoint + '&format=html', options)).status, 400);
+    const database = await fetch(endpoint, options);
+    assert.equal(database.status, 200);
+    assert.equal(database.headers.get('Cache-Control'), 'no-store');
+    assert.equal(database.headers.get('Content-Type'), 'application/vnd.sqlite3');
+    assert.match(database.headers.get('Content-Disposition'), /pocketapp\.sqlite/);
+    writeFileSync(backup, new Uint8Array(await database.arrayBuffer()));
+    assert.equal(rows(backup).at(-1).title, 'Nouvelle étape');
+
+    const exported = await fetch(url + '/api/export', options);
     assert.equal(exported.status, 200);
     assert.equal(exported.headers.get('Cache-Control'), 'no-store');
     writeFileSync(liveCopy, await exported.text());
     execFileSync(cli, ['unpack', liveCopy, '-o', liveDb]);
-    assert.equal(rows(liveDb).at(-1).title, 'Nouvelle étape');
+    assert.deepEqual(rows(liveDb), rows(backup));
   } finally {
     server.close();
     await once(server, 'close');

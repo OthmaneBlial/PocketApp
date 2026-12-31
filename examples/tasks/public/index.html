@@ -150,6 +150,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
     </button>
     <h2 id="options-title">Options de la liste</h2>
+    <button id="add-many" class="option">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h16M3 11h9M3 17h6m4 0h8m-4-4v8"/></svg>
+      <span>Ajouter plusieurs tâches<small>Coller une liste, une tâche par ligne</small></span>
+    </button>
     <button id="print" class="option">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/>
@@ -162,6 +166,18 @@
       </svg>
       <span>Télécharger la base SQLite<small>Toute la liste, sans l’application (.sqlite)</small></span>
     </button>
+  </dialog>
+  <dialog id="batch" aria-labelledby="batch-title">
+    <form id="add-list">
+      <h2 id="batch-title">Ajouter plusieurs tâches</h2>
+      <p id="batch-hint">Une tâche par ligne, jusqu’à 100. Les cases [x] indiquent les tâches terminées.</p>
+      <textarea id="lines" aria-label="Tâches à ajouter" aria-describedby="batch-hint batch-error" rows="6" placeholder="Réserver un kayak&#10;- [ ] Prendre les gilets&#10;- [x] Vérifier la météo" autofocus required></textarea>
+      <p id="batch-error" role="alert" hidden></p>
+      <div>
+        <button type="button" id="cancel-list">Annuler</button>
+        <button class="primary" id="submit-list">Ajouter</button>
+      </div>
+    </form>
   </dialog>
   <dialog id="edit" aria-labelledby="action">
     <form id="change">

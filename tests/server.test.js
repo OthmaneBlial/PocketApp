@@ -80,6 +80,30 @@ test('a failed refresh after a confirmed write does not invite a second submissi
   assert.equal(rows(app.filename).at(-1).title, 'Réserver un kayak');
 });
 
+test('retrying a batch after a lost response does not duplicate its tasks on Express', async t => {
+  const app = await start(t);
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  await page.goto(app.url);
+  await page.getByRole('button', { name: 'Options de la liste' }).click();
+  await page.getByRole('button', { name: /Ajouter plusieurs tâches/ }).click();
+  await page.getByLabel('Tâches à ajouter').fill('Carte\n- [x] Sac');
+  await page.route('**/api/merge', async route => {
+    await route.fetch();
+    await route.abort();
+  }, { times: 1 });
+  const submit = page.getByRole('button', { name: 'Ajouter (2)' });
+  await submit.click();
+  await page.getByText(/Enregistrement non confirmé/).waitFor();
+  const retry = page.waitForResponse('**/api/merge');
+  await submit.click();
+  assert.equal((await retry).status(), 409);
+  assert.deepEqual(rows(app.filename), [...rows(seed),
+    { id: 7, title: 'Carte', done: false }, { id: 8, title: 'Sac', done: true }]);
+});
+
 test('export from mobile Express, stop the server, edit offline and export again', async t => {
   const app = await start(t);
   const browser = await chromium.launch();

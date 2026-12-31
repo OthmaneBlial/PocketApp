@@ -14,6 +14,9 @@ const dialog = $('#edit');
 const title = $('#new-title');
 const download = $('#export');
 const optionsDialog = $('#options');
+const batch = $('#batch');
+const lines = $('#lines');
+const submitList = $('#submit-list');
 const compare = $('#compare');
 const review = $('#review');
 const differences = $('#differences');
@@ -191,6 +194,67 @@ async function save(method, id, body) {
 add.onsubmit = event => {
   event.preventDefault();
   save('POST', null, { title: draft.value });
+};
+
+const listProblem = $('#batch-error');
+let changesToAdd;
+
+function prepareList() {
+  changesToAdd = [];
+  let message = '';
+  for (const [index, raw] of lines.value.split('\n').entries()) {
+    if (!raw.trim()) continue;
+    const text = raw.trim().replace(/^[-*•](?:\s+|$)/, '');
+    const box = text.match(/^\[([ xX])\](?:\s+|$)/);
+    const title = box ? text.slice(box[0].length) : text;
+    if (!title || title.length > 160 || title.includes('\0') || !title.isWellFormed()) {
+      message = 'Le titre de la ligne ' + (index + 1) + ' doit contenir de 1 à 160 caractères.';
+      break;
+    }
+    if (changesToAdd.length === 100) {
+      message = 'Ajoutez 100 tâches au maximum à la fois.';
+      break;
+    }
+    changesToAdd.push({ after: { title, done: box?.[1].toLowerCase() === 'x' } });
+  }
+  listProblem.textContent = message;
+  listProblem.hidden = !message;
+  lines.setAttribute('aria-invalid', !!message);
+  submitList.disabled = !!message || !changesToAdd.length;
+  submitList.textContent = submitList.disabled ? 'Ajouter' : 'Ajouter (' + changesToAdd.length + ')';
+}
+
+$('#add-list').onsubmit = async event => {
+  event.preventDefault();
+  if (submitList.disabled) return;
+  lines.readOnly = submitList.disabled = $('#cancel-list').disabled = true;
+  alert.hidden = true;
+  try {
+    // Reuse the same keys if the server saved the list but the response was lost.
+    for (const change of changesToAdd) change.key ??= crypto.randomUUID().replaceAll('-', '');
+    await write('/api/merge', 'POST', { changes: changesToAdd });
+    filter = 'all';
+    search.value = '';
+    showTasks();
+    batch.close();
+  } catch {
+    listProblem.textContent = exportCopy
+      ? 'Impossible d’ajouter ces tâches. Vérifiez la liste.'
+      : 'Enregistrement non confirmé. Vérifiez la liste sur le serveur avant de réessayer.';
+    listProblem.hidden = false;
+  } finally {
+    lines.readOnly = submitList.disabled = $('#cancel-list').disabled = false;
+  }
+};
+
+lines.oninput = prepareList;
+batch.oncancel = event => { if (lines.readOnly) event.preventDefault(); };
+$('#cancel-list').onclick = () => batch.close();
+$('#add-many').onclick = () => {
+  optionsDialog.close();
+  lines.value = '';
+  prepareList();
+  batch.showModal();
 };
 
 function choices(local, incoming) {

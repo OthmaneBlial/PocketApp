@@ -91,6 +91,35 @@ test('the offline API matches Express and each write survives export to native S
   });
 });
 
+test('batch entry validates every line and preserves Markdown completion on export', async () => {
+  const file = join(dir, 'batch.html');
+  await offline('demo.html', async page => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.getByRole('button', { name: /Terminées/ }).press('Enter');
+    await page.getByRole('button', { name: 'Options de la liste' }).press('Enter');
+    await page.getByRole('button', { name: /Ajouter plusieurs tâches/ }).press('Enter');
+    const batch = page.getByRole('dialog');
+    const input = batch.getByLabel('Tâches à ajouter');
+    const submit = batch.getByRole('button', { name: /Ajouter/ });
+    await input.fill('Carte\n- [ ] ' + 'x'.repeat(161));
+    assert.ok(await submit.isDisabled());
+    assert.match(await batch.getByRole('alert').innerText(), /ligne 2/);
+    await input.fill('Carte\n'.repeat(101));
+    assert.ok(await submit.isDisabled());
+    await input.fill('  Carte  \r\n\r\n- [X] Café 🛶\n• Lampe\n* [ ] ' + title);
+    assert.equal(await submit.innerText(), 'Ajouter (4)');
+    assert.ok(await batch.evaluate(el => el.scrollWidth <= el.clientWidth));
+    await submit.press('Enter');
+    await page.getByText('3 sur 10 terminées').waitFor();
+    assert.equal(await page.getByRole('checkbox').count(), 10);
+    assert.equal(await page.evaluate(() => window.injected), undefined);
+    await download(page, file);
+  });
+  assert.deepEqual(contents(file), [...rows(seed),
+    { id: 7, title: 'Carte', done: false }, { id: 8, title: 'Café 🛶', done: true },
+    { id: 9, title: 'Lampe', done: false }, { id: 10, title, done: false }]);
+});
+
 test('print only the visible checklist and keep private drafts and editing controls off paper', async () => {
   await offline('demo.html', async page => {
     await page.evaluate(() => { window.print = () => { window.printed = !document.querySelector('dialog[open]'); }; });

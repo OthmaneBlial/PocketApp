@@ -31,6 +31,33 @@ test('check measures the actual build without writing an output', t => {
   assert.deepEqual(readdirSync(cwd), []);
 });
 
+test('inspect reads the same SQLite metadata from a database and its packed copy', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'pocketapp inspect '));
+  const file = join(dir, 'shared.sqlite');
+  const copy = join(dir, 'shared.html');
+  t.after(() => {
+    for (const path of [file, copy]) rmSync(path, { force: true });
+    rmdirSync(dir);
+  });
+  const db = new DatabaseSync(file);
+  db.exec('PRAGMA page_size = 65536; PRAGMA user_version = 42; PRAGMA application_id = 123456; CREATE TABLE notes(title)');
+  db.close();
+  execFileSync(cli, ['pack', 'examples/tasks', '--db', file, '-o', copy]);
+  const html = readFileSync(copy, 'utf8');
+  writeFileSync(copy, '<script>throw new Error()</script>' + html);
+  for (const path of [file, copy]) {
+    const report = execFileSync(cli, ['inspect', path], { encoding: 'utf8' });
+    assert.deepEqual(JSON.parse(report), {
+      bytes: statSync(file).size, pageSize: 65536, pageCount: 2, userVersion: 42, applicationId: 123456
+    });
+  }
+  writeFileSync(copy, html + html);
+  const invalid = spawnSync(cli, ['inspect', copy], { encoding: 'utf8' });
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /expected one PocketApp database/);
+  assert.equal(invalid.stdout, '');
+});
+
 test('a relocated binary builds the same file with no runtime assets or tools in its working directory', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'pocketapp standalone '));
   const binary = join(cwd, basename(cli));

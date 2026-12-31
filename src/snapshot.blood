@@ -9,12 +9,16 @@ fn check_sidecars(path: str) needs { std.sys.Fs } fails { std.sys.IoError, Inval
     }
 }
 
+fn page_size(bytes: [u8]) -> u64 {
+    let n = std.bytes.load_u16_be(bytes, 16).to_u64()
+    if n == 1 { 65536u64 } else { n }
+}
+
 fn check_sqlite(bytes: [u8], path: str) fails { Invalid } {
     if bytes.len() < 512 || !std.bytes.starts_with(bytes, "SQLite format 3\0") {
         fail Invalid { message: "$path: expected a SQLite 3 database" }
     }
-    let n = std.bytes.load_u16_be(bytes, 16).to_u64()
-    let page = if n == 1 { 65536u64 } else { n }
+    let page = page_size(bytes)
     if page < 512 || (page & (page - 1)) != 0 || bytes.len() % page != 0 {
         fail Invalid { message: "$path: invalid SQLite page size or incomplete page" }
     }
@@ -28,7 +32,7 @@ fn check_sqlite(bytes: [u8], path: str) fails { Invalid } {
     }
 }
 
-fn snapshot(html: str) -> Vec<u8> fails { Invalid } {
+fn snapshot(html: str) -> std.bytes.Bytes fails { Invalid } {
     if std.text.count(html, DB_TAG) != 1 {
         fail Invalid { message: "expected one PocketApp database" }
     }
@@ -38,7 +42,25 @@ fn snapshot(html: str) -> Vec<u8> fails { Invalid } {
         std.Malformed { .. } => fail Invalid { message: "invalid base64 in database block" }
     }
     check_sqlite(bytes, "embedded database")?
+    std.bytes.Bytes.from_vec(move bytes)
+}
+
+fn read_snapshot(path: str) -> std.bytes.Bytes needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
+    if path.ends_with(".html") {
+        return snapshot(source(path, MAX_COPY)?)?
+    }
+    check_sidecars(path)?
+    let bytes = read_input(path)?
+    check_sqlite(bytes, path)?
     bytes
+}
+
+fn inspect(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
+    let bytes = read_snapshot(path)?
+    let page = page_size(bytes)
+    let version = std.bytes.load_i32_be(bytes, 60)
+    let app_id = std.bytes.load_i32_be(bytes, 68)
+    "{\"bytes\":${bytes.len()},\"pageSize\":$page,\"pageCount\":${bytes.len() / page},\"userVersion\":$version,\"applicationId\":$app_id}"
 }
 
 fn write_new(output: str, bytes: [u8], mode: u32 = 0o600) -> u64 needs { std.sys.Fs } fails { std.sys.IoError } {

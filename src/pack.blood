@@ -25,16 +25,10 @@ fn source(path: str, limit: u64 = MAX_INPUT) -> str needs { std.sys.Fs } fails {
 }
 
 fn database(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
-    if path.ends_with(".html") {
-        let bytes = snapshot(source(path, MAX_COPY)?)?
-        if bytes.len() > MAX_INPUT {
-            fail Invalid { message: "$path: embedded SQLite database exceeds 16 MiB" }
-        }
-        return std.enc.base64_str(bytes, .Standard)
+    let bytes = read_snapshot(path)?
+    if bytes.len() > MAX_INPUT {
+        fail Invalid { message: "$path: embedded SQLite database exceeds 16 MiB" }
     }
-    check_sidecars(path)?
-    let bytes = read_input(path)?
-    check_sqlite(bytes, path)?
     std.enc.base64_str(bytes, .Standard)
 }
 

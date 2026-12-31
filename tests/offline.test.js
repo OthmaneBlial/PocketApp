@@ -69,6 +69,27 @@ test('the offline API matches Express and each write survives export to native S
   });
 });
 
+test('search combines with status filters and clears on Escape without editing the data', async () => {
+  await offline('demo.html', async page => {
+    const find = page.getByRole('button', { name: 'Rechercher une tâche' });
+    const search = page.getByRole('searchbox');
+    await find.press('Enter');
+    assert.ok(await search.evaluate(el => el === document.activeElement));
+    await search.fill('  METEO ');
+    assert.equal(await page.getByRole('checkbox').count(), 1);
+    assert.ok(await page.getByRole('checkbox', { name: 'Vérifier la météo' }).isChecked());
+    await page.getByRole('button', { name: /À faire/ }).press('Enter');
+    await page.getByText('Aucun résultat dans cette sélection.').waitFor();
+    await search.fill('piQue');
+    assert.equal(await page.getByRole('checkbox').count(), 1);
+    await search.press('Escape');
+    assert.ok(await search.isHidden());
+    assert.ok(await find.evaluate(el => el === document.activeElement));
+    assert.equal(await page.getByRole('checkbox').count(), 4);
+    assert.ok(await page.evaluate(() => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))));
+  });
+});
+
 test('filtering keeps the full progress and exports even the hidden tasks', async () => {
   const file = join(dir, 'filtered.html');
   await offline('demo.html', async page => {

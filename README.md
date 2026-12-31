@@ -13,7 +13,7 @@ PocketApp is a Blood CLI that packs an Express app and its SQLite database. The 
 
 **Export before you close or reload.** Edits live in the tab until you download a copy. The original file stays unchanged. Each copy is independent.
 
-Use **À faire** to work through the remaining tasks, **Terminées** to review finished ones and **Toutes** to see everything. Progress and HTML exports always include the whole list.
+Use **À faire** to work through the remaining tasks, **Terminées** to review finished ones and **Toutes** to see everything. The magnifying glass searches the current selection. Try `meteo` to find **Vérifier la météo**. Escape closes search. Progress and HTML exports always include the whole list.
 
 <a href="demo.html">
   <picture>

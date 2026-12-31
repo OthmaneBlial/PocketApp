@@ -2,6 +2,8 @@ const { request = fetch, exportCopy, readCopy } = window.pocketapp ?? {};
 const $ = selector => document.querySelector(selector);
 const list = $('ul');
 const filters = $('#filters');
+const find = $('#find');
+const search = $('#search');
 let tasks = [];
 let filter = 'all';
 const notice = $('#notice');
@@ -64,15 +66,42 @@ function row(task) {
   return item;
 }
 
+function searchable(text) {
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+}
+
 function showTasks() {
-  const visible = filter === 'all' ? tasks : tasks.filter(task => task.done === (filter === 'done'));
+  const term = searchable(search.value.trim());
+  const visible = tasks.filter(task =>
+    (filter === 'all' || task.done === (filter === 'done')) &&
+    (!term || searchable(task.title).includes(term)));
   list.replaceChildren(...visible.map(row));
   for (const button of filters.children) button.setAttribute('aria-pressed', button.value === filter);
   const empty = $('#empty');
   empty.hidden = visible.length > 0;
   if (!tasks.length) empty.textContent = 'Liste vide. Ajoutez votre première tâche.';
+  else if (term) empty.textContent = 'Aucun résultat dans cette sélection.';
   else empty.textContent = filter === 'done' ? 'Aucune tâche terminée.' : 'Tout est prêt !';
 }
+
+function toggleSearch() {
+  search.hidden = !search.hidden;
+  find.setAttribute('aria-expanded', !search.hidden);
+  if (search.hidden) {
+    search.value = '';
+    showTasks();
+    find.focus();
+  } else search.focus();
+}
+
+find.onclick = toggleSearch;
+search.oninput = showTasks;
+search.onkeydown = event => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    toggleSearch();
+  }
+};
 
 for (const button of filters.children) {
   button.onclick = () => {
@@ -92,7 +121,7 @@ function render(items) {
   $('#filters [value=all] span').textContent = tasks.length;
   $('#filters [value=open] span').textContent = tasks.length - count;
   $('#filters [value=done] span').textContent = count;
-  filters.hidden = false;
+  $('#tools').hidden = false;
   showTasks();
 }
 
@@ -103,7 +132,7 @@ async function load() {
 }
 
 function busy(value) {
-  list.inert = filters.inert = draft.readOnly = download.disabled = $('#add button').disabled = value;
+  list.inert = $('#tools').inert = draft.readOnly = download.disabled = $('#add button').disabled = value;
   compare.disabled = value;
 }
 
@@ -138,8 +167,9 @@ async function save(method, id, body) {
     await write('/api/tasks' + (id ? '/' + id : ''), method, body);
     if (!id) {
       add.reset();
-      if (filter === 'done') {
-        filter = 'all';
+      if (filter === 'done' || search.value) {
+        if (filter === 'done') filter = 'all';
+        search.value = '';
         showTasks();
       }
     }

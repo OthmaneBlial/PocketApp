@@ -104,10 +104,17 @@
         </button>
       </form>
       <p role="alert" hidden></p>
-      <div id="filters" role="group" aria-label="Filtrer les tâches" hidden>
-        <button value="all" aria-pressed="true">Toutes <span></span></button>
-        <button value="open" aria-pressed="false">À faire <span></span></button>
-        <button value="done" aria-pressed="false">Terminées <span></span></button>
+      <div id="tools" hidden>
+        <div id="filters" role="group" aria-label="Filtrer les tâches">
+          <button value="all" aria-pressed="true">Toutes <span></span></button>
+          <button value="open" aria-pressed="false">À faire <span></span></button>
+          <button value="done" aria-pressed="false">Terminées <span></span></button>
+        </div>
+        <button id="find" aria-label="Rechercher une tâche" title="Rechercher une tâche" aria-expanded="false" aria-controls="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+          <span>Rechercher</span>
+        </button>
+        <input id="search" type="search" aria-label="Rechercher dans les tâches" placeholder="Rechercher dans les tâches…" autocomplete="off" hidden>
       </div>
       <ul></ul>
       <p id="empty" role="status">Chargement des tâches…</p>

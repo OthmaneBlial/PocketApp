@@ -646,6 +646,21 @@ function match(pattern, path) {
   return params;
 }
 
+function readQuery(url) {
+  const query = Object.create(null);
+  const start = url.indexOf('?');
+  if (start === -1) return query;
+  // Match Express's simple parser, including its limit on query pairs.
+  const search = url.slice(start).split('&', 1000).join('&');
+  for (const [name, value] of new URLSearchParams(search)) {
+    const previous = query[name];
+    if (previous === undefined) query[name] = value;
+    else if (Array.isArray(previous)) previous.push(value);
+    else query[name] = [previous, value];
+  }
+  return query;
+}
+
 function readBody({ body, headers }) {
   const type = new Headers(headers).get('Content-Type')?.split(';')[0].trim();
   if (!body || type?.toLowerCase() !== 'application/json') return;
@@ -673,6 +688,7 @@ export function createRequest(routes, db) {
   });
 
   return async function request(url, options = {}) {
+    url = url.split('#', 1)[0];
     const path = segments(url);
     const method = (options.method ?? 'GET').toLowerCase();
     for (const route of table) {
@@ -687,7 +703,7 @@ export function createRequest(routes, db) {
       }
       let status = 200;
       let response;
-      await route.handler({ params, body }, {
+      await route.handler({ params, body, query: readQuery(url) }, {
         status(code) { status = code; return this; },
         json(data) { response = Response.json(data, { status }); return this; },
         end() { response = new Response(null, { status }); return this; }

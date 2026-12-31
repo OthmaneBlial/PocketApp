@@ -2,11 +2,27 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { parse } from 'node:querystring';
 import test from 'node:test';
 import initSqlJs from 'sql.js/dist/sql-wasm-inline.js';
 import { routes } from '../examples/tasks/routes.js';
 import { createRequest } from '../runtime/router.js';
 import { exercise, rows, seed } from './contract.js';
+
+test('local routes receive Express-style query strings separately from path parameters', async () => {
+  const request = createRequest(app => {
+    app.get('/find/:id', (req, res) => {
+      assert.equal(Object.getPrototypeOf(req.query), null);
+      res.json({ id: req.params.id, query: req.query });
+    });
+  });
+  for (const search of ['', 'tag=a&tag=b&tag=c&id=caf%C3%A9+au+lait&blank&x=?&%3F=%23',
+    '__proto__=x&constructor=y&n%5B%5D=1', 'a=1&'.repeat(1000) + 'too=many']) {
+    const response = await request('/find/12%3F3?' + search + '#ignored');
+    assert.deepEqual(await response.json(), { id: '12?3', query: { ...parse(search) } });
+  }
+  assert.deepEqual((await (await request('/find/42#tab?sort=1')).json()).query, {});
+});
 
 test('opening a pre-key Tasks database upgrades it without changing its rows', async t => {
   const SQL = await initSqlJs();

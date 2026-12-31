@@ -101,6 +101,8 @@ To adapt another small app, keep the exact `<!doctype html>`, `<head>`, styleshe
 
 Register one handler per route with `app.get`, `app.post`, `app.patch` or `app.delete`. Paths contain literal segments and named parameters such as `:id`. Handlers read decoded strings from `req.params` and parsed JSON from `req.body`. They finish with `res.json(value)`, `res.status(code).json(value)` or `res.status(204).end()`.
 
+`req.query` uses simple query strings. In `/api/items?tag=camp&tag=lake&q=caf%C3%A9+au+lait`, `tag` is `["camp", "lake"]` and `q` is `"café au lait"`. Keys with brackets stay literal. Both modes read up to 1,000 pairs.
+
 The injected `query(sql, ...values)` runs one prepared statement with positional `?` bindings and returns an array of rows. The client calls `request(path, options)` with a relative API path and receives a standard `Response`. For writes, pass a JSON string as `body` and set `Content-Type` to `application/json`.
 
 In the packed file, `window.pocketapp.exportCopy()` returns an HTML Blob. `await window.pocketapp.readCopy(file, path)` runs a GET handler from the open app against a separate, read-only SQLite connection. It reads a single database block as text, compares the SQLite schema with the open app and runs a quick check. No code from the selected file runs. The limits are 32 MiB for the selected HTML and 16 MiB for the embedded database.
@@ -115,7 +117,7 @@ In the packed file, `window.pocketapp.exportCopy()` returns an HTML Blob. `await
 | `GET /api/task-map` | — | `200` with a map of stable task keys to `{title, done}` or `null` for a deletion |
 | `POST /api/merge` | `{"changes":[{"key":"…","before":…,"after":…}]}` | `200` with the count applied, or `409` if a reviewed task changed |
 
-Tasks have a positive integer `id`, a trimmed `title` of 1–160 UTF-16 code units and a boolean `done`. Invalid input returns `400`. Missing tasks and unmatched API routes return `404`. Middleware chains, query parsing, cookies, authentication, streaming and Node-only code are outside this adapter.
+Tasks have a positive integer `id`, a trimmed `title` of 1–160 UTF-16 code units and a boolean `done`. Invalid input returns `400`. Missing tasks and unmatched API routes return `404`. Middleware chains, cookies, authentication, streaming and Node-only code are outside this adapter.
 
 The Tasks example records a separate key per task in SQLite. Two people can both create task `7` offline and their additions have different keys. Deleting a task keeps its key and discards the title. On first opening an older database, the app recognizes the six shared seed IDs and assigns independent keys to later additions.
 

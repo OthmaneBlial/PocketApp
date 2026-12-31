@@ -15,7 +15,7 @@ PocketApp is a Blood CLI that packs an Express app and its SQLite database. The 
 
 Use **À faire** to work through the remaining tasks, **Terminées** to review finished ones and **Toutes** to see everything. The magnifying glass searches the current selection. Try `meteo` to find **Vérifier la météo**. Escape closes search. Progress and HTML exports always include the whole list.
 
-For paper, choose **… → Imprimer la sélection**. The print layout includes the visible tasks and their checkmarks. It leaves out the draft, search field and editing controls.
+Share only the visible tasks with **… → Télécharger la sélection**. The UTF-8 file `pocketapp.txt` uses Markdown checkboxes and omits the database, task IDs and drafts. For paper, choose **… → Imprimer la sélection**.
 
 Paste multiple lines into **Nouvelle tâche** or choose **… → Ajouter plusieurs tâches**. Review up to 100 tasks before saving them in one transaction. Plain text, bullets and Markdown checkboxes work together. Blank lines are ignored, `- [x]` marks a task complete and an invalid line stops the whole batch. Your single-task draft stays in place.
 

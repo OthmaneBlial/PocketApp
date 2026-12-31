@@ -141,6 +141,25 @@ test('batch entry validates every line and preserves Markdown completion on expo
     { id: 9, title: 'Lampe', done: false }, { id: 10, title, done: false }]);
 });
 
+test('a plain text download shares just the matching tasks and their checkmarks', async () => {
+  const file = join(dir, 'selection.txt');
+  await offline('demo.html', async page => {
+    await rename(page, removed, 'Météo du lac 🛶');
+    await page.getByLabel('Nouvelle tâche').fill('Ne pas partager');
+    await page.getByRole('button', { name: 'Rechercher une tâche' }).press('Enter');
+    await page.getByRole('searchbox').fill('meteo');
+    await page.getByRole('button', { name: 'Options de la liste' }).press('Enter');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: /Télécharger la sélection/ }).press('Enter')
+    ]);
+    assert.equal(download.suggestedFilename(), 'pocketapp.txt');
+    await download.saveAs(file);
+    assert.equal(readFileSync(file, 'utf8'), '- [ ] Météo du lac 🛶\n- [x] Vérifier la météo\n');
+    assert.ok(await page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))));
+  });
+});
+
 test('print only the visible checklist and keep private drafts and editing controls off paper', async () => {
   await offline('demo.html', async page => {
     await page.evaluate(() => { window.print = () => { window.printed = !document.querySelector('dialog[open]'); }; });

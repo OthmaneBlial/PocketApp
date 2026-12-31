@@ -74,18 +74,22 @@ function searchable(text) {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 }
 
-function showTasks() {
+function visibleTasks() {
   const term = searchable(search.value.trim());
-  const visible = tasks.filter(task =>
+  return tasks.filter(task =>
     (filter === 'all' || task.done === (filter === 'done')) &&
     (!term || searchable(task.title).includes(term)));
+}
+
+function showTasks() {
+  const visible = visibleTasks();
   list.replaceChildren(...visible.map(row));
-  $('#print').disabled = !visible.length;
+  $('#print').disabled = $('#text').disabled = !visible.length;
   for (const button of filters.children) button.setAttribute('aria-pressed', button.value === filter);
   const empty = $('#empty');
   empty.hidden = visible.length > 0;
   if (!tasks.length) empty.textContent = 'Liste vide. Ajoutez votre première tâche.';
-  else if (term) empty.textContent = 'Aucun résultat dans cette sélection.';
+  else if (search.value.trim()) empty.textContent = 'Aucun résultat dans cette sélection.';
   else empty.textContent = filter === 'done' ? 'Aucune tâche terminée.' : 'Tout est prêt !';
 }
 
@@ -413,7 +417,8 @@ async function downloadFile(format, localExport) {
       window.removeEventListener('beforeunload', warn);
       notice.textContent = 'Export lancé. Vérifiez vos téléchargements avant de fermer cet onglet.';
     } else {
-      notice.textContent = 'Export SQLite lancé. Pour rouvrir la liste dans un navigateur, exportez aussi la copie HTML.';
+      const kind = format === 'sqlite' ? 'SQLite' : 'texte';
+      notice.textContent = 'Export ' + kind + ' lancé. Pour rouvrir la liste dans un navigateur, exportez aussi la copie HTML.';
     }
   } catch {
     notice.textContent = 'Échec de l’export. Gardez cet onglet ouvert et réessayez.';
@@ -428,6 +433,12 @@ $('#close-options').onclick = () => optionsDialog.close();
 $('#print').onclick = () => {
   optionsDialog.close();
   window.print();
+};
+$('#text').onclick = () => {
+  optionsDialog.close();
+  const lines = visibleTasks().map(({ title, done }) =>
+    (done ? '- [x] ' : '- [ ] ') + title.replace(/[\r\n]+/g, ' ') + '\n');
+  downloadFile('txt', () => new Blob(lines, { type: 'text/plain;charset=utf-8' }));
 };
 $('#backup').onclick = () => {
   optionsDialog.close();

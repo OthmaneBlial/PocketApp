@@ -810,14 +810,23 @@ async function openFile(routes) {
     }
   }
 
-  function exportCopy() {
-    snapshot.textContent = encode(db.export());
+  function databaseBytes() {
+    const bytes = db.export();
     // sql.js reopens the database on export and resets connection pragmas.
     db.run(settings);
+    return bytes;
+  }
+
+  function exportDatabase() {
+    return new Blob([databaseBytes()], { type: 'application/vnd.sqlite3' });
+  }
+
+  function exportCopy() {
+    snapshot.textContent = encode(databaseBytes());
     return new Blob(['<!doctype html>\n', template.outerHTML], { type: 'text/html;charset=utf-8' });
   }
 
-  return { request: createRequest(routes, db), exportCopy, readCopy };
+  return { request: createRequest(routes, db), exportCopy, exportDatabase, readCopy };
 }
 
 async function start(routesUrl, clientUrl) {

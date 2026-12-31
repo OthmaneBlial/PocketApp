@@ -109,7 +109,9 @@ Register one handler per route with `app.get`, `app.post`, `app.patch` or `app.d
 
 The injected `query(sql, ...values)` runs one prepared statement with positional `?` bindings and returns an array of rows. The client calls `request(path, options)` with a relative API path and receives a standard `Response`. For writes, pass a JSON string as `body` and set `Content-Type` to `application/json`.
 
-In the packed file, `window.pocketapp.exportCopy()` returns an HTML Blob. `await window.pocketapp.readCopy(file, path)` runs a GET handler from the open app against a separate, read-only SQLite connection. It reads a single database block as text, compares the SQLite schema with the open app and runs a quick check. No code from the selected file runs. The limits are 32 MiB for the selected HTML and 16 MiB for the embedded database.
+In the packed file, `window.pocketapp.exportCopy()` returns an HTML Blob. `window.pocketapp.exportDatabase()` returns a standalone SQLite Blob with the current edits. Both take a snapshot at the time of the call.
+
+`await window.pocketapp.readCopy(file, path)` runs a GET handler from the open app against a separate, read-only SQLite connection. It reads a single database block as text, compares the SQLite schema with the open app and runs a quick check. No code from the selected file runs. The limits are 32 MiB for the selected HTML and 16 MiB for the embedded database.
 
 | Request | JSON body | Success |
 | --- | --- | --- |

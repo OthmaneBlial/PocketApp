@@ -42,6 +42,10 @@ export async function exercise(send, readRows) {
   const initial = await taskMap();
   assert.equal(Object.keys(initial).length, 6);
   await check('GET', '', 200, tasks);
+  await check('GET', '?done=false', 200, tasks.filter(task => !task.done));
+  for (const filter of ['?done=', '?done=1', '?done=true&done=false']) {
+    await check('GET', filter, 400, { error: 'Invalid completion filter' });
+  }
   await check('GET', '/%31', 200, tasks[0]);
   await check('GET', '/42', 404, missing);
   await check('GET', '/1/extra', 404, { error: 'Route not found' });
@@ -62,6 +66,7 @@ export async function exercise(send, readRows) {
   await check('PATCH', '/42', 404, missing, { done: true });
   added.done = true;
   await check('PATCH', '/7', 200, added, { done: true });
+  await check('GET', '?done=tr%75e', 200, tasks.filter(task => task.done));
   added.title = 'Réserver le refuge';
   await check('PATCH', '/7', 200, added, { title: added.title });
   Object.assign(added, { title: 'Départ à 7 h', done: false });

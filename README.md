@@ -110,6 +110,7 @@ In the packed file, `window.pocketapp.exportCopy()` returns an HTML Blob. `await
 | Request | JSON body | Success |
 | --- | --- | --- |
 | `GET /api/tasks` | — | `200` with all tasks in ID order |
+| `GET /api/tasks?done=false` | — | `200` with unfinished tasks in ID order. Use `done=true` for completed tasks. |
 | `GET /api/tasks/:id` | — | `200` with one task |
 | `POST /api/tasks` | `{"title":"Pack a map"}` | `201` with the created task |
 | `PATCH /api/tasks/:id` | `{"title":"Pack two maps","done":true}` (either field or both) | `200` with the updated task |

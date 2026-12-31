@@ -112,7 +112,12 @@ export function routes(app, query) {
   }
 
   app.get('/api/tasks', (req, res) => {
-    res.json(query('SELECT * FROM tasks ORDER BY id').map(task));
+    const { done } = req.query;
+    if (done === undefined) return res.json(query('SELECT * FROM tasks ORDER BY id').map(task));
+    if (done !== 'true' && done !== 'false') {
+      return res.status(400).json({ error: 'Invalid completion filter' });
+    }
+    res.json(query('SELECT * FROM tasks WHERE done = ? ORDER BY id', Number(done === 'true')).map(task));
   });
 
   app.get('/api/tasks/:id', byId((row, body, res) => res.json(task(row))));

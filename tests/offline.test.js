@@ -45,14 +45,11 @@ test('a standalone SQLite Blob captures the current data and stays independent o
   const file = join(dir, 'standalone.sqlite');
   await offline('demo.html', async page => {
     await rename(page, removed, 'Carte du lac');
-    const backup = await page.evaluate(async () => {
-      const { request, exportDatabase } = window.pocketapp;
-      const blob = exportDatabase();
-      await request('/api/tasks/2', { method: 'DELETE' });
-      return { type: blob.type, bytes: Array.from(new Uint8Array(await blob.arrayBuffer())) };
-    });
-    assert.equal(backup.type, 'application/vnd.sqlite3');
-    writeFileSync(file, Buffer.from(backup.bytes));
+    await page.getByRole('button', { name: /Terminées/ }).press('Enter');
+    await download(page, file, 'sqlite');
+    await page.getByText(/Export SQLite lancé/).waitFor();
+    assert.ok(await page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))));
+    await page.evaluate(async () => { await window.pocketapp.request('/api/tasks/2', { method: 'DELETE' }); });
     const expected = rows(seed);
     expected[1].title = 'Carte du lac';
     assert.deepEqual(rows(file), expected);

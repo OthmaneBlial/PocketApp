@@ -97,6 +97,9 @@ test('export from mobile Express, stop the server, edit offline and export again
   const sent = 'build/server/pocketapp.html';
   const returned = 'build/server/returned.html';
   const expected = rows(app.filename);
+  const backup = 'build/server/pocketapp.sqlite';
+  await download(page, backup, 'sqlite');
+  assert.deepEqual(rows(backup), expected);
   await download(page, sent);
   await app.stop();
   assert.deepEqual(contents(sent), expected);

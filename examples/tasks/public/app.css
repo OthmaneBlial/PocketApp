@@ -111,7 +111,8 @@ input:not([type=checkbox]) {
 input::placeholder { color: #65756e }
 #add button { min-height: 48px }
 #tools { display: flex; flex-wrap: wrap; align-items: center; margin-top: 14px; border-bottom: 1px solid var(--rule) }
-#find { margin-left: auto; padding: 0 10px; font-size: 14px; color: var(--muted) }
+#find, #more { padding: 0 10px; font-size: 14px; color: var(--muted) }
+#find { margin-left: auto }
 #find[aria-expanded=true] { color: var(--ink); background: #e9f1e8 }
 #tools #search { margin: 10px 0 14px }
 #filters { display: flex; gap: 24px }
@@ -163,6 +164,11 @@ li .remove:hover { color: var(--rust); background: #fbeae2 }
 footer { justify-content: center; gap: 8px; font-size: 14px; color: var(--muted); padding: 21px 12px 0 }
 dialog { width: min(430px, 92%); background: var(--paper); color: var(--ink); border: 0; border-radius: 18px; padding: 26px }
 dialog::backdrop { background: #11332e78 }
+#close-options { float: right; width: 44px; margin: -7px -8px 0 0 }
+#options-title { margin-right: 38px }
+.option { width: 100%; justify-content: flex-start; text-align: left; gap: 14px; padding: 12px }
+.option svg { color: #247364 }
+.option small { display: block; font-size: 13px; font-weight: 400; color: var(--muted) }
 dialog form { display: block }
 h2 { font-size: clamp(22px, 6vw, 27px); letter-spacing: -.03em; margin: 0 0 22px; text-wrap: balance }
 dialog form div { justify-content: flex-end; gap: 8px; margin-top: 22px }
@@ -199,7 +205,7 @@ dialog form div { justify-content: flex-end; gap: 8px; margin-top: 22px }
 @media (max-width: 530px) {
   #compare { width: 42px; padding: 0; flex: none }
   #compare span { display: none }
-  #review { padding: 18px }
+  #review, #options { padding: 18px }
   #review button { font-size: 14px; padding-inline: 12px }
   #differences label { font-size: 15px; padding: 10px }
   .cover { padding: 20px 18px 0; min-height: 0; display: flex; flex-direction: column-reverse; align-items: stretch }
@@ -221,8 +227,11 @@ dialog form div { justify-content: flex-end; gap: 8px; margin-top: 22px }
   label { font-size: 15px; margin-right: 5px }
   footer { font-size: 13px; padding-top: 15px }
 }
-@media (max-width: 365px) {
+@media (max-width: 405px) {
   #filters span { display: none }
+  #filters { gap: 10px }
+}
+@media (max-width: 365px) {
   .brand { font-size: 18px }
   #export svg, #add svg, header:has(#compare:not([hidden])) .brand svg { display: none }
   header { gap: 4px }

@@ -114,6 +114,9 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
           <span>Rechercher</span>
         </button>
+        <button id="more" aria-label="Options de la liste" title="Options de la liste" aria-haspopup="dialog" aria-controls="options">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h.2M12 12h.2M20 12h.2" stroke-width="4"/></svg>
+        </button>
         <input id="search" type="search" aria-label="Rechercher dans les tâches" placeholder="Rechercher dans les tâches…" autocomplete="off" hidden>
       </div>
       <ul></ul>
@@ -142,6 +145,18 @@
       </button>
     </li>
   </template>
+  <dialog id="options" aria-labelledby="options-title">
+    <button id="close-options" aria-label="Fermer" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+    <h2 id="options-title">Options de la liste</h2>
+    <button id="backup" class="option">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/>
+      </svg>
+      <span>Télécharger la base SQLite<small>Toute la liste, sans l’application (.sqlite)</small></span>
+    </button>
+  </dialog>
   <dialog id="edit" aria-labelledby="action">
     <form id="change">
       <h2 id="action"></h2>

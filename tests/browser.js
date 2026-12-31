@@ -60,11 +60,13 @@ export async function offline(file, use) {
   }
 }
 
-export async function download(page, file) {
+export async function download(page, file, format = 'html') {
+  const sqlite = format === 'sqlite';
+  if (sqlite) await activate(page.getByRole('button', { name: 'Options de la liste' }));
   const [copy] = await Promise.all([
     page.waitForEvent('download'),
-    activate(page.getByRole('button', { name: 'Exporter ma copie' }))
+    activate(page.getByRole('button', { name: sqlite ? /Télécharger la base SQLite/ : 'Exporter ma copie' }))
   ]);
-  assert.equal(copy.suggestedFilename(), 'pocketapp.html');
+  assert.equal(copy.suggestedFilename(), 'pocketapp.' + format);
   await copy.saveAs(file);
 }

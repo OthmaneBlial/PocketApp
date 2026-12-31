@@ -49,6 +49,8 @@ For development, `blood build --frozen --release` produces a CLI that reads the 
 
 ## Get the database back
 
+Choose **… → Télécharger la base SQLite** in either the offline checklist or the Express app. It downloads `pocketapp.sqlite` with the full list, including any tasks hidden by a filter. Use **Exporter ma copie** if you also want the interface for a browser.
+
 Run `./pocketapp inspect pocketapp.html` to see the database size and SQLite header metadata without opening the page or extracting a file. It also accepts a closed SQLite file such as `examples/tasks/seed.db`. The output is one JSON object with `bytes`, `pageSize`, `pageCount`, `userVersion` and `applicationId`. Inspection checks the header and page layout only. Use SQLite’s `PRAGMA integrity_check` for a full database check.
 
 To upgrade an old copy to your current code, use the HTML as the database input. Only its SQLite bytes travel into the new build. This command never runs the received scripts.

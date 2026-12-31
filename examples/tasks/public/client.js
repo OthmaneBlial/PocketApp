@@ -1,4 +1,4 @@
-const { request = fetch, exportCopy, readCopy } = window.pocketapp ?? {};
+const { request = fetch, exportCopy, exportDatabase, readCopy } = window.pocketapp ?? {};
 const $ = selector => document.querySelector(selector);
 const list = $('ul');
 const filters = $('#filters');
@@ -13,6 +13,7 @@ const draft = $('#title-input');
 const dialog = $('#edit');
 const title = $('#new-title');
 const download = $('#export');
+const optionsDialog = $('#options');
 const compare = $('#compare');
 const review = $('#review');
 const differences = $('#differences');
@@ -294,7 +295,7 @@ $('#copy').onchange = event => {
 
 if (readCopy) {
   const drop = $('#drop');
-  const ready = () => !compare.hidden && !compare.disabled && !review.open && !dialog.open;
+  const ready = () => !compare.hidden && !compare.disabled && !$('dialog[open]');
   window.ondragover = event => {
     if (!event.dataTransfer.types.includes('Files')) return;
     event.preventDefault();
@@ -318,28 +319,40 @@ if (readCopy) {
   };
 }
 
-async function serverCopy() {
-  const result = await fetch('/api/export', { method: 'POST', headers: { 'X-PocketApp': 'export' } });
+async function serverCopy(format) {
+  const result = await fetch('/api/export?format=' + format, { method: 'POST', headers: { 'X-PocketApp': 'export' } });
   if (!result.ok) throw new Error('Export impossible');
   return result.blob();
 }
 
-download.onclick = async () => {
+async function downloadFile(format, localExport) {
   busy(true);
   try {
-    const blob = exportCopy ? exportCopy() : await serverCopy();
+    const blob = localExport ? localExport() : await serverCopy(format);
     const link = document.createElement('a');
-    link.download = 'pocketapp.html';
+    link.download = 'pocketapp.' + format;
     link.href = URL.createObjectURL(blob);
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-    window.removeEventListener('beforeunload', warn);
-    notice.textContent = 'Export lancé. Vérifiez vos téléchargements avant de fermer cet onglet.';
+    if (format === 'html') {
+      window.removeEventListener('beforeunload', warn);
+      notice.textContent = 'Export lancé. Vérifiez vos téléchargements avant de fermer cet onglet.';
+    } else {
+      notice.textContent = 'Export SQLite lancé. Pour rouvrir la liste dans un navigateur, exportez aussi la copie HTML.';
+    }
   } catch {
     notice.textContent = 'Échec de l’export. Gardez cet onglet ouvert et réessayez.';
   } finally {
     busy(false);
   }
+}
+
+download.onclick = () => downloadFile('html', exportCopy);
+$('#more').onclick = () => optionsDialog.showModal();
+$('#close-options').onclick = () => optionsDialog.close();
+$('#backup').onclick = () => {
+  optionsDialog.close();
+  downloadFile('sqlite', exportDatabase);
 };
 
 try {

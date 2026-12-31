@@ -3,22 +3,30 @@ namespace pocketapp
 pub fn main() -> u8 fails { std.sys.IoError } {
     provide { std.sys.Host } {
         let args = std.os.args()
-        let usage = "Usage: pocketapp pack APP [--db SNAPSHOT] -o OUTPUT.html\n       pocketapp unpack COPY.html -o NEW.sqlite\n\nSNAPSHOT may be a closed SQLite file or a PocketApp .html copy.\nUse a new output path with --db or unpack."
+        let usage = "Usage: pocketapp check APP [--db SNAPSHOT]\n       pocketapp pack APP [--db SNAPSHOT] -o OUTPUT.html\n       pocketapp unpack COPY.html -o NEW.sqlite\n\nSNAPSHOT may be a closed SQLite file or a PocketApp .html copy.\nUse a new output path with --db or unpack."
         if args.len() == 1 && args[0] == "--help" {
             std.sys.Stdio.write_out("$usage\n")?
             return 0
         }
-        if (args.len() != 4 && args.len() != 6) || args[1].is_empty() || args[args.len() - 2] != "-o" {
+        if args.len() < 2 || args[1].is_empty() {
             std.sys.Stdio.eprintln(usage)
             return 2
         }
+        let db: Option<str> = if args.len() >= 4 && args[2] == "--db" && !args[3].is_empty() {
+            .Some(args[3].clone())
+        } else { .None }
+        let inputs = if db.is_some() { 4u64 } else { 2u64 }
         let output = args[args.len() - 1]
+        let writes = args.len() == inputs + 2 && args[inputs] == "-o"
         let size = try {
-            if args[0] == "pack" && output.ends_with(".html") &&
-                (args.len() == 4 || (args[2] == "--db" && !args[3].is_empty())) {
-                let db: Option<str> = if args.len() == 6 { .Some(args[3].clone()) } else { .None }
+            if args[0] == "check" && args.len() == inputs {
+                let size = document(args[1], db)?.len()
+                std.sys.Stdio.write_out("${args[1]}: ready to pack ($size bytes)\n")?
+                return 0
+            } else if args[0] == "pack" && writes && output.ends_with(".html") {
                 pack(args[1], output, db)?
-            } else if args[0] == "unpack" && args.len() == 4 && (output.ends_with(".sqlite") || output.ends_with(".db")) {
+            } else if args[0] == "unpack" && writes && db.is_none() &&
+                (output.ends_with(".sqlite") || output.ends_with(".db")) {
                 unpack(args[1], output)?
             } else {
                 std.sys.Stdio.eprintln(usage)

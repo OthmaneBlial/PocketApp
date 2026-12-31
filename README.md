@@ -33,8 +33,11 @@ Install [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27) 
 ```sh
 npm ci
 npm run build
+./pocketapp check examples/tasks
 ./pocketapp pack examples/tasks -o demo.html
 ```
+
+`check` assembles the document in memory and prints its exact byte size without writing a file. Add `--db returned.sqlite` or `--db pocketapp.html` to check a different snapshot. It validates the packer inputs. Open the built file in a browser to test the JavaScript and SQL.
 
 [The CLI](src/main.blood) and [the document builder](src/pack.blood) are written in Blood. The build [embeds the browser runtime and SQLite](src/runtime.blood) in a single native executable. Move `pocketapp` onto your PATH and run `pocketapp pack path/to/app -o demo.html` from any directory. Once built, packing and unpacking require neither Node.js nor the Blood compiler.
 

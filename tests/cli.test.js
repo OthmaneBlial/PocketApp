@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -12,6 +12,24 @@ import { serve } from '../examples/tasks/server.js';
 import { rows, seed } from './contract.js';
 
 const cli = resolve(process.platform === 'win32' ? 'pocketapp.exe' : 'pocketapp');
+
+test('check measures the actual build without writing an output', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'pocketapp check '));
+  t.after(() => rmdirSync(cwd));
+  const app = resolve('examples/tasks');
+  const check = (...args) => spawnSync(cli, ['check', app, ...args], { cwd, encoding: 'utf8' });
+  const demo = readFileSync('demo.html', 'utf8');
+  const snapshot = demo.replace('PocketApp seed build', 'PocketApp snapshot');
+  for (const [args, html] of [[[], demo], [['--db', resolve('demo.html')], snapshot]]) {
+    const result = check(...args);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout.trim(), app + ': ready to pack (' + Buffer.byteLength(html) + ' bytes)');
+  }
+  assert.equal(check('--db', 'missing.db').status, 1);
+  assert.equal(check('--db').status, 2);
+  assert.equal(check('-o', 'unexpected.html').status, 2);
+  assert.deepEqual(readdirSync(cwd), []);
+});
 
 test('a relocated binary builds the same file with no runtime assets or tools in its working directory', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'pocketapp standalone '));

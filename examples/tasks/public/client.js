@@ -77,6 +77,7 @@ function showTasks() {
     (filter === 'all' || task.done === (filter === 'done')) &&
     (!term || searchable(task.title).includes(term)));
   list.replaceChildren(...visible.map(row));
+  $('#print').disabled = !visible.length;
   for (const button of filters.children) button.setAttribute('aria-pressed', button.value === filter);
   const empty = $('#empty');
   empty.hidden = visible.length > 0;
@@ -350,6 +351,10 @@ async function downloadFile(format, localExport) {
 download.onclick = () => downloadFile('html', exportCopy);
 $('#more').onclick = () => optionsDialog.showModal();
 $('#close-options').onclick = () => optionsDialog.close();
+$('#print').onclick = () => {
+  optionsDialog.close();
+  window.print();
+};
 $('#backup').onclick = () => {
   optionsDialog.close();
   downloadFile('sqlite', exportDatabase);

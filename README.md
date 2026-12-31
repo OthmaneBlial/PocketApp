@@ -15,6 +15,8 @@ PocketApp is a Blood CLI that packs an Express app and its SQLite database. The 
 
 Use **À faire** to work through the remaining tasks, **Terminées** to review finished ones and **Toutes** to see everything. The magnifying glass searches the current selection. Try `meteo` to find **Vérifier la météo**. Escape closes search. Progress and HTML exports always include the whole list.
 
+For paper, choose **… → Imprimer la sélection**. The print layout includes the visible tasks and their checkmarks. It leaves out the draft, search field and editing controls.
+
 <a href="demo.html">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/tasks.png">

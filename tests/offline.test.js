@@ -91,6 +91,24 @@ test('the offline API matches Express and each write survives export to native S
   });
 });
 
+test('print only the visible checklist and keep private drafts and editing controls off paper', async () => {
+  await offline('demo.html', async page => {
+    await page.evaluate(() => { window.print = () => { window.printed = !document.querySelector('dialog[open]'); }; });
+    await page.getByLabel('Nouvelle tâche').fill('Brouillon privé');
+    await page.getByRole('button', { name: /À faire/ }).press('Enter');
+    await page.getByRole('button', { name: 'Options de la liste' }).press('Enter');
+    await page.getByRole('button', { name: /Imprimer la sélection/ }).press('Enter');
+    assert.equal(await page.evaluate(() => window.printed), true);
+    await page.emulateMedia({ media: 'print' });
+    assert.equal(await page.getByRole('checkbox').count(), 4);
+    assert.equal(await page.getByRole('button').count(), 0);
+    assert.ok(await page.getByLabel('Nouvelle tâche').isHidden());
+    assert.ok(await page.getByRole('heading', { name: 'Week-end au lac' }).isVisible());
+    await page.emulateMedia({ media: 'screen' });
+    assert.equal(await page.getByLabel('Nouvelle tâche').inputValue(), 'Brouillon privé');
+  });
+});
+
 test('search combines with status filters and clears on Escape without editing the data', async () => {
   await offline('demo.html', async page => {
     const find = page.getByRole('button', { name: 'Rechercher une tâche' });

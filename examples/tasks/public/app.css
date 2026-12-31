@@ -184,7 +184,7 @@ dialog form div { justify-content: flex-end; gap: 8px; margin-top: 22px }
 #differences strong, #differences del { display: block; font-size: 14px; color: #256c5c }
 #differences del { color: var(--muted) }
 #differences .deletion strong { color: var(--rust) }
-#apply:disabled { cursor: default }
+#apply:disabled, .option:disabled { cursor: default }
 @media (max-height: 450px) {
   #merge { max-height: none }
 }
@@ -235,4 +235,18 @@ dialog form div { justify-content: flex-end; gap: 8px; margin-top: 22px }
   .brand { font-size: 18px }
   #export svg, #add svg, header:has(#compare:not([hidden])) .brand svg { display: none }
   header { gap: 4px }
+}
+@media print {
+  :root { background: white; --ink: black; --muted: #404040; --rule: #bbb }
+  body { width: auto; padding: 0 }
+  header, footer, .lake, .progress, #add, #tools, .tasks [role=alert], li button, dialog, #drop { display: none !important }
+  main { overflow: visible; border: 0; border-radius: 0; box-shadow: none; background: none }
+  .cover { display: block; min-height: 0; padding: 0; background: none; break-after: avoid }
+  .eyebrow, h1, li input:checked + span { color: black }
+  h1 { font-size: 24pt; margin: 5pt 0 12pt }
+  .tasks { padding: 0; border-top: 2px solid }
+  li { break-inside: avoid; min-height: 0; padding: 9pt 0 }
+  label { font-size: 12pt; min-height: 0 }
+  li input[type=checkbox] { width: 15pt; height: 15pt; border: 1pt solid; border-radius: 3pt; background: none }
+  li input:checked::after { border-color: black }
 }

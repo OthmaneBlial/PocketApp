@@ -91,6 +91,27 @@ test('the offline API matches Express and each write survives export to native S
   });
 });
 
+test('multi-line paste opens a review before the single-line field can truncate it', async () => {
+  await offline('demo.html', async page => {
+    const draft = page.getByLabel('Nouvelle tâche');
+    await draft.fill('Mon brouillon');
+    const paste = text => draft.evaluate((input, value) => {
+      const data = new DataTransfer();
+      data.setData('text/plain', value);
+      // Firefox ignores clipboardData passed to the ClipboardEvent constructor.
+      const event = new Event('paste', { cancelable: true });
+      return input.dispatchEvent(Object.assign(event, { clipboardData: data }));
+    }, text);
+    assert.ok(await paste('Une seule tâche\n'));
+    const value = 'A'.repeat(120) + '\n' + 'B'.repeat(120);
+    assert.ok(!await paste(value));
+    assert.equal(await page.getByLabel('Tâches à ajouter').inputValue(), value);
+    await page.keyboard.press('Escape');
+    assert.equal(await draft.inputValue(), 'Mon brouillon');
+    assert.equal(await page.getByRole('checkbox').count(), 6);
+  });
+});
+
 test('batch entry validates every line and preserves Markdown completion on export', async () => {
   const file = join(dir, 'batch.html');
   await offline('demo.html', async page => {

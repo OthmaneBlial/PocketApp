@@ -250,11 +250,21 @@ $('#add-list').onsubmit = async event => {
 lines.oninput = prepareList;
 batch.oncancel = event => { if (lines.readOnly) event.preventDefault(); };
 $('#cancel-list').onclick = () => batch.close();
-$('#add-many').onclick = () => {
-  optionsDialog.close();
-  lines.value = '';
+function openList(text) {
+  lines.value = text;
   prepareList();
   batch.showModal();
+}
+
+$('#add-many').onclick = () => {
+  optionsDialog.close();
+  openList('');
+};
+draft.onpaste = event => {
+  const text = event.clipboardData?.getData('text/plain') ?? '';
+  if ($('#add button').disabled || !/[\r\n]/.test(text.trim())) return;
+  event.preventDefault();
+  openList(text);
 };
 
 function choices(local, incoming) {

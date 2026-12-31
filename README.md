@@ -17,7 +17,7 @@ Use **À faire** to work through the remaining tasks, **Terminées** to review f
 
 For paper, choose **… → Imprimer la sélection**. The print layout includes the visible tasks and their checkmarks. It leaves out the draft, search field and editing controls.
 
-Choose **… → Ajouter plusieurs tâches** to paste up to 100 lines. Plain text, bullets and Markdown checkboxes work together. Blank lines are ignored, `- [x]` marks a task complete and an invalid line stops the whole batch. The list is saved in one transaction.
+Paste multiple lines into **Nouvelle tâche** or choose **… → Ajouter plusieurs tâches**. Review up to 100 tasks before saving them in one transaction. Plain text, bullets and Markdown checkboxes work together. Blank lines are ignored, `- [x]` marks a task complete and an invalid line stops the whole batch. Your single-task draft stays in place.
 
 <a href="demo.html">
   <picture>

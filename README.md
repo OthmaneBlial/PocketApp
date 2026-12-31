@@ -26,6 +26,8 @@ Use **À faire** to work through the remaining tasks, **Terminées** to review f
 
 Open the same file twice, add a different task in each tab and export one tab. Drag the downloaded HTML onto the other tab, or use **Comparer** (the two arrows on small screens). [Review the differences](docs/compare.png) and click **Appliquer**, then **Exporter ma copie**.
 
+You can also compare a SQLite backup (`.sqlite`, `.sqlite3` or `.db`) from **… → Télécharger la base SQLite**. Use a standalone snapshot. A browser file picker cannot check for a live database’s pending journal or WAL.
+
 Only new tasks start checked. You can take a new title and keep your own completion status, skip a deletion or restore a task. Tasks unique to the open file stay put. Canceling leaves the list untouched. Each merge runs locally and selecting the same file again won't duplicate a task.
 
 ## Pack the example
@@ -113,7 +115,7 @@ The injected `query(sql, ...values)` runs one prepared statement with positional
 
 In the packed file, `window.pocketapp.exportCopy()` returns an HTML Blob. `window.pocketapp.exportDatabase()` returns a standalone SQLite Blob with the current edits. Both take a snapshot at the time of the call.
 
-`await window.pocketapp.readCopy(file, path)` runs a GET handler from the open app against a separate, read-only SQLite connection. It reads a single database block as text, compares the SQLite schema with the open app and runs a quick check. No code from the selected file runs. The limits are 32 MiB for the selected HTML and 16 MiB for the embedded database.
+`await window.pocketapp.readCopy(file, path)` runs a GET handler from the open app against a separate, read-only SQLite connection. It accepts a SQLite backup or reads a single database block from HTML as text, compares the schema with the open app and runs a quick check. No code from the selected file runs. The limits are 32 MiB for the selected HTML and 16 MiB for a standalone or embedded database.
 
 | Request | JSON body | Success |
 | --- | --- | --- |

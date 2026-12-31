@@ -267,11 +267,11 @@ async function compareFile(file) {
         problem.hidden = false;
       }
     };
-  } catch {
+  } catch (error) {
     differences.replaceChildren();
-    $('#explanation').textContent = file.size > 32 * 1024 * 1024
-      ? 'Cette copie dépasse la limite de 32 Mo.'
-      : 'Copie incompatible. Choisissez un fichier HTML exporté par cette version de la liste.';
+    $('#explanation').textContent = error instanceof RangeError
+      ? 'La limite est de 32 Mo pour le fichier HTML et de 16 Mo pour la base SQLite.'
+      : 'Copie incompatible. Choisissez une copie HTML ou une base SQLite exportée par cette version de la liste.';
   }
   busy(false);
   apply.hidden = !differences.childElementCount;

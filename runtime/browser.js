@@ -37,8 +37,13 @@ async function openFile(routes) {
   db.run(settings);
   checkDatabase(db);
 
-  async function readCopy(file, path) {
-    if (file.size > 32 * 1024 * 1024) throw new Error('Copy too large');
+  async function readSnapshot(file) {
+    const limit = 16 * 1024 * 1024;
+    if (/\.(sqlite3?|db)$/i.test(file.name) || file.type === 'application/vnd.sqlite3') {
+      if (file.size > limit) throw new RangeError('Database too large');
+      return new Uint8Array(await file.arrayBuffer());
+    }
+    if (file.size > 32 * 1024 * 1024) throw new RangeError('Copy too large');
     // Read only the inert database block. Never parse the other document as HTML.
     const tag = snapshot.cloneNode().outerHTML.split('>')[0] + '>';
     const parts = (await file.text()).split(tag, 3);
@@ -47,7 +52,16 @@ async function openFile(routes) {
       throw new Error('Expected one database block');
     }
     const bytes = decode(encoded);
-    if (bytes.length > 16 * 1024 * 1024 || encode(bytes) !== encoded) throw new Error('Invalid data');
+    if (bytes.length > limit) throw new RangeError('Database too large');
+    if (encode(bytes) !== encoded) throw new Error('Invalid data');
+    return bytes;
+  }
+
+  async function readCopy(file, path) {
+    const bytes = await readSnapshot(file);
+    if (bytes.length < 512 || new TextDecoder().decode(bytes.subarray(0, 16)) !== 'SQLite format 3\0') {
+      throw new Error('Invalid SQLite header');
+    }
     const other = new SQL.Database(bytes);
     try {
       other.run('PRAGMA trusted_schema = OFF; PRAGMA query_only = ON');

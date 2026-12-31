@@ -87,6 +87,28 @@ test('reconcile independent copies, choose fields, preserve both task 7s and avo
   });
 });
 
+test('review a standalone SQLite download without replacing the open checklist', async () => {
+  const backup = join(dir, 'amis.sqlite');
+  const result = join(dir, 'from-backup.html');
+  const title = 'Trouver un sentier ombragé';
+  await offline('demo.html', async page => {
+    await rename(page, initial[0].title, title);
+    await download(page, backup, 'sqlite');
+  });
+  await offline('demo.html', async page => {
+    const local = 'Préparer un goûter';
+    await rename(page, initial[1].title, local);
+    const review = await chooseFile(page, backup);
+    assert.equal(await review.getByRole('checkbox').count(), 2);
+    assert.equal(await review.getByRole('checkbox', { checked: true }).count(), 0);
+    await activate(review.getByRole('checkbox', { name: new RegExp(title) }), 'Space');
+    await activate(review.getByRole('button', { name: 'Appliquer (1)' }));
+    await review.waitFor({ state: 'hidden' });
+    await download(page, result);
+    assert.deepEqual(contents(result), [{ ...initial[0], title }, { ...initial[1], title: local }, ...initial.slice(2)]);
+  });
+});
+
 test('reject an incompatible file without editing the open list', async () => {
   await offline('demo.html', async page => {
     await page.locator('main').drop({ files: ['demo.html', 'demo.html'] });
@@ -98,6 +120,9 @@ test('reject an incompatible file without editing the open list', async () => {
     assert.equal(await review.getByRole('checkbox').count(), 0);
     await activate(review.getByRole('button', { name: 'Fermer' }));
     assert.equal(await page.evaluate(() => window.injected), undefined);
+    await chooseFile(page, { name: 'missing.db', mimeType: 'application/octet-stream', buffer: Buffer.alloc(512) });
+    await review.getByText(/Copie incompatible/).waitFor();
+    await activate(review.getByRole('button', { name: 'Fermer' }));
     const file = join(dir, 'intact.html');
     await download(page, file);
     assert.deepEqual(contents(file), initial);

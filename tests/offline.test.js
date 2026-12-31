@@ -28,15 +28,18 @@ test('read another copy as SQLite data and ignore all its HTML and scripts', asy
       const other = await input('<script>window.injected=true</script><img src="https://invalid.test/">' + copy);
       const invalid = ['', copy + copy, foreign.outerHTML, original.outerHTML.slice(0, -3),
         original.outerHTML.replace(original.textContent, '!!!!')];
+      const wrongSchema = new File([Uint8Array.from(atob(unrelated), ch => ch.charCodeAt(0))], 'other.db');
+      const oversized = new File([new Uint8Array(16 * 1024 * 1024 + 1)], 'big.sqlite');
       return {
         incoming: await other.json(),
         localCount: (await (await request('/api/tasks')).json()).length,
-        rejected: (await Promise.allSettled(invalid.map(input))).map(item => item.status),
+        rejected: (await Promise.allSettled([...invalid.map(input), readCopy(wrongSchema, '/api/tasks'),
+          readCopy(oversized, '/api/tasks')])).map(item => item.status),
         injected: Boolean(window.injected)
       };
     }, readFileSync(file).toString('base64'));
     assert.deepEqual(result, {
-      incoming: rows(seed), localCount: 5, rejected: Array(5).fill('rejected'), injected: false
+      incoming: rows(seed), localCount: 5, rejected: Array(7).fill('rejected'), injected: false
     });
   });
 });

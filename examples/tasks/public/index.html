@@ -104,8 +104,13 @@
         </button>
       </form>
       <p role="alert" hidden></p>
+      <div id="filters" role="group" aria-label="Filtrer les tâches" hidden>
+        <button value="all" aria-pressed="true">Toutes <span></span></button>
+        <button value="open" aria-pressed="false">À faire <span></span></button>
+        <button value="done" aria-pressed="false">Terminées <span></span></button>
+      </div>
       <ul></ul>
-      <p id="empty">Chargement des tâches…</p>
+      <p id="empty" role="status">Chargement des tâches…</p>
     </section>
   </main>
   <footer>

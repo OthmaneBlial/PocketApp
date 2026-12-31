@@ -1,6 +1,9 @@
 const { request = fetch, exportCopy, readCopy } = window.pocketapp ?? {};
 const $ = selector => document.querySelector(selector);
 const list = $('ul');
+const filters = $('#filters');
+let tasks = [];
+let filter = 'all';
 const notice = $('#notice');
 const alert = $('.tasks [role=alert]');
 const add = $('#add');
@@ -61,16 +64,36 @@ function row(task) {
   return item;
 }
 
-function render(tasks) {
-  list.replaceChildren(...tasks.map(row));
+function showTasks() {
+  const visible = filter === 'all' ? tasks : tasks.filter(task => task.done === (filter === 'done'));
+  list.replaceChildren(...visible.map(row));
+  for (const button of filters.children) button.setAttribute('aria-pressed', button.value === filter);
+  const empty = $('#empty');
+  empty.hidden = visible.length > 0;
+  if (!tasks.length) empty.textContent = 'Liste vide. Ajoutez votre première tâche.';
+  else empty.textContent = filter === 'done' ? 'Aucune tâche terminée.' : 'Tout est prêt !';
+}
+
+for (const button of filters.children) {
+  button.onclick = () => {
+    filter = button.value;
+    showTasks();
+  };
+}
+
+function render(items) {
+  tasks = items;
   const count = tasks.filter(task => task.done).length;
   $('progress').max = tasks.length || 1;
   $('progress').value = count;
   $('#count').textContent = tasks.length
     ? count + ' sur ' + tasks.length + (count > 1 ? ' terminées' : ' terminée')
     : 'Aucune tâche';
-  $('#empty').textContent = 'Liste vide. Ajoutez votre première tâche.';
-  $('#empty').hidden = tasks.length > 0;
+  $('#filters [value=all] span').textContent = tasks.length;
+  $('#filters [value=open] span').textContent = tasks.length - count;
+  $('#filters [value=done] span').textContent = count;
+  filters.hidden = false;
+  showTasks();
 }
 
 async function load() {
@@ -80,7 +103,7 @@ async function load() {
 }
 
 function busy(value) {
-  list.inert = draft.readOnly = download.disabled = $('#add button').disabled = value;
+  list.inert = filters.inert = draft.readOnly = download.disabled = $('#add button').disabled = value;
   compare.disabled = value;
 }
 
@@ -113,7 +136,13 @@ async function save(method, id, body) {
   busy(true);
   try {
     await write('/api/tasks' + (id ? '/' + id : ''), method, body);
-    if (!id) add.reset();
+    if (!id) {
+      add.reset();
+      if (filter === 'done') {
+        filter = 'all';
+        showTasks();
+      }
+    }
   } catch {
     if (body?.done !== undefined) item.querySelector('input').checked = !body.done;
     alert.textContent = exportCopy

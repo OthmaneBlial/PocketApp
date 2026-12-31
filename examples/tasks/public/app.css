@@ -110,7 +110,20 @@ input:not([type=checkbox]) {
 }
 input::placeholder { color: #65756e }
 #add button { min-height: 48px }
-ul { padding: 0; margin: 12px 0 0; list-style: none }
+#filters { display: flex; gap: 24px; margin-top: 14px; border-bottom: 1px solid var(--rule) }
+#filters button {
+  color: var(--muted);
+  gap: 7px;
+  padding: 0 2px;
+  font-size: 14px;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+}
+#filters button:hover { color: var(--ink); background: none; border-color: #b4c8bd }
+#filters button[aria-pressed=true] { color: var(--ink); border-color: #247364 }
+#filters span { font-size: 12px; font-variant-numeric: tabular-nums }
+#filters [aria-pressed=true] span { color: #247364 }
+ul { padding: 0; margin: 0; list-style: none }
 li { padding: 8px 0; min-height: 62px }
 li + li { border-top: 1px solid var(--rule) }
 label { gap: 15px; flex: 1; cursor: pointer; min-width: 0; min-height: 44px; margin-right: 12px; font-size: 17px; font-weight: 500 }
@@ -193,6 +206,8 @@ dialog form div { justify-content: flex-end; gap: 8px; margin-top: 22px }
   progress { width: 97px }
   .tasks { padding: 16px 14px 6px }
   #add { gap: 7px }
+  #filters { margin-top: 9px; gap: 15px }
+  #filters button { font-size: 13px; gap: 5px }
   input:not([type=checkbox]) { padding-inline: 10px }
   .primary { font-size: 14px; padding: 0 11px }
   li { padding: 7px 0 }

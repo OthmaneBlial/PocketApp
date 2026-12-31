@@ -69,6 +69,39 @@ test('the offline API matches Express and each write survives export to native S
   });
 });
 
+test('filtering keeps the full progress and exports even the hidden tasks', async () => {
+  const file = join(dir, 'filtered.html');
+  await offline('demo.html', async page => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const buttons = page.getByRole('group', { name: 'Filtrer les tâches' });
+    const boxes = page.getByRole('checkbox');
+    await buttons.getByRole('button', { name: /À faire/ }).press('Enter');
+    assert.equal(await boxes.count(), 4);
+    await boxes.first().press('Space');
+    await page.getByText('3 sur 6 terminées').waitFor();
+    assert.equal(await boxes.count(), 3);
+    assert.ok(await boxes.first().evaluate(el => el === document.activeElement));
+    await download(page, file);
+    const expected = rows(seed);
+    expected[0].done = true;
+    assert.deepEqual(contents(file), expected);
+    await buttons.getByRole('button', { name: /Terminées/ }).press('Enter');
+    assert.equal(await boxes.count(), 3);
+    for (let remaining = 2; remaining >= 0; remaining--) {
+      await boxes.first().press('Space');
+      await boxes.nth(remaining).waitFor({ state: 'detached' });
+    }
+    await page.getByText('Aucune tâche terminée.').waitFor();
+    const draft = page.getByLabel('Nouvelle tâche');
+    await draft.fill('Prendre une lampe');
+    await draft.press('Enter');
+    await page.getByRole('checkbox', { name: 'Prendre une lampe' }).waitFor();
+    assert.equal(await boxes.count(), 7);
+    assert.ok(await buttons.getByRole('button', { name: /Toutes/, pressed: true }).isVisible());
+    assert.ok(await buttons.evaluate(el => el.scrollWidth <= el.clientWidth));
+  });
+});
+
 test('keep keyboard focus in the list and reopen an empty checklist without reseeding', async () => {
   const empty = join(dir, 'empty.html');
   const reused = join(dir, 'reused.html');

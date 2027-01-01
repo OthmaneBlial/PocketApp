@@ -86,7 +86,7 @@ curl -f -X POST -H 'X-PocketApp: export' \
   'http://127.0.0.1:3000/api/export?format=sqlite' -o trip.sqlite
 ```
 
-Choose unused paths for these downloads. The `curl -o` option can overwrite files. For an app outside the repository, point `POCKETAPP_CLI` at the binary before starting the server. [See the setup example](porting.md#use-your-own-schema).
+Choose unused paths for these downloads. The `curl -o` option can overwrite files. For an app outside the repository, [install Express and set `POCKETAPP_CLI`](porting.md#run-a-starter-outside-the-repository) before starting the server.
 
 ## Limits and builds
 

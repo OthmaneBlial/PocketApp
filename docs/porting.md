@@ -56,6 +56,22 @@ node examples/trip/server.js
 
 Replace the seed, handlers and UI together. Keep the [five input files](../README.md#what-goes-into-the-file) and use only the [supported Express features](../README.md#supported-express-subset). An app that needs a private API key or a trusted authorization check must keep that operation on a server. Recipients can inspect the code and data in an offline file.
 
-The example server locates the CLI two directories above itself and packs the directory containing `server.js`. For an app elsewhere, set `POCKETAPP_CLI` to the executable path when starting the server. Relative paths resolve from your working directory. For example, from the PocketApp repository root run `POCKETAPP_CLI="$PWD/pocketapp" node /path/to/trip/server.js`.
-
 The [inventory test](../tests/portable.test.js) replaces the checklist with a different SQLite schema and a two-parameter route. It opens both the server export and the browser export offline.
+
+## Run a starter outside the repository
+
+The standalone CLI can pack an app anywhere. To run the optional server, install Express in the new app so Node can find it. From the repository root, choose an unused directory next to the checkout.
+
+```sh
+./pocketapp init ../lake-trip
+```
+
+Once `init` succeeds, set up the server and point it to your CLI.
+
+```sh
+npm --prefix ../lake-trip install express@5.3.0
+npm --prefix ../lake-trip pkg set type=module
+POCKETAPP_CLI="$PWD/pocketapp" node ../lake-trip/server.js
+```
+
+Open [the checklist](http://127.0.0.1:3000/) and click **Exporter ma copie**. The server packs the directory containing `server.js`. By default it looks for the CLI two directories above that file. A relative `POCKETAPP_CLI` path resolves from the directory where you start Node.

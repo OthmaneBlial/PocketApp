@@ -1,0 +1,83 @@
+1
+00:00:00,320 --> 00:00:01,720
+What happens to this web app
+
+2
+00:00:01,760 --> 00:00:03,136
+when I turn off the server?
+
+3
+00:00:03,200 --> 00:00:04,563
+Let’s take it camping.
+
+4
+00:00:04,900 --> 00:00:06,097
+Here’s our checklist,
+
+5
+00:00:06,137 --> 00:00:07,546
+running on Express.
+
+6
+00:00:07,913 --> 00:00:09,440
+I’ll add “Pack binoculars”,
+
+7
+00:00:09,480 --> 00:00:11,389
+and export a copy.
+
+8
+00:00:11,663 --> 00:00:14,421
+PocketApp packs the page, the routes,
+
+9
+00:00:14,461 --> 00:00:16,952
+and a real SQLite database
+
+10
+00:00:16,992 --> 00:00:19,166
+into one HTML file.
+
+11
+00:00:19,279 --> 00:00:21,027
+Now I’ll stop the server
+
+12
+00:00:21,067 --> 00:00:23,233
+and open that file in a fresh browser,
+
+13
+00:00:23,273 --> 00:00:24,966
+completely offline.
+
+14
+00:00:25,142 --> 00:00:26,901
+I can still check off the binoculars
+
+15
+00:00:26,941 --> 00:00:28,699
+and export my changes.
+
+16
+00:00:29,066 --> 00:00:30,872
+Drop that copy onto the original,
+
+17
+00:00:30,912 --> 00:00:33,831
+and there’s just one change to review.
+
+18
+00:00:34,104 --> 00:00:34,981
+Apply it,
+
+19
+00:00:35,021 --> 00:00:36,666
+and we’re ready for the lake.
+
+20
+00:00:36,763 --> 00:00:39,068
+Download demo.html
+
+21
+00:00:39,108 --> 00:00:40,640
+and try it offline.

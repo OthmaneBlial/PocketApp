@@ -4,6 +4,8 @@
 
 The [Tasks example](../examples/tasks) keeps its SQL and route handlers in [routes.js](../examples/tasks/routes.js). On the server, Express receives HTTP requests and Node’s built-in SQLite driver queries a file. Inside the exported HTML, the [local router](../runtime/router.js) matches the same paths in memory. [sql.js](https://github.com/sql-js/sql.js) runs SQLite through WebAssembly.
 
+![One routes.js module connects Express to node:sqlite and the local router to sql.js.](routes.svg)
+
 ## What goes into the file
 
 The [packer](../src/pack.blood) reads five named inputs. You can keep other files in the project directory.

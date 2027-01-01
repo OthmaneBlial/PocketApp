@@ -29,7 +29,7 @@ Your friend also added task 7, **Bring a compass**. [Download their SQLite backu
 
 The review shows three changes. Leave only the compass selected and click **Appliquer (1)**. You now have **eight tasks**. The binoculars are still checked, and the compass is on the list too. Export again to keep both.
 
-[Checklist guide](docs/checklist.md) · [Review screen](docs/compare.png)
+[Checklist guide](docs/checklist.md) · [A larger comparison](docs/compare.png)
 
 ## Pack the example
 
@@ -74,6 +74,8 @@ The [packer](src/pack.blood) takes [five named inputs](docs/api.md#what-goes-int
 **Share carefully.** Anyone with the file can read the application code and the entire unencrypted database. Only open trusted files. Keep secrets and private records out of exports.
 
 ## Supported Express subset
+
+![Express and the offline router run the same routes.js. Express uses node:sqlite on disk. The browser uses sql.js in memory.](docs/routes.svg)
 
 Use the same [routes and SQL](examples/tasks/routes.js) in both modes. The [local router](runtime/router.js) supports GET, POST, PATCH and DELETE with named parameters, simple query strings and JSON bodies. Keep Node-only code, authentication and middleware on the server.
 

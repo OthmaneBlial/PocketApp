@@ -35,6 +35,28 @@ async function editIndependently(file, extra, name, remove) {
   assert.deepEqual(contents(file).at(-1), { id: 7, title: extra, done: false });
 }
 
+test('the README backup adds a compass alongside the reader’s binoculars', async () => {
+  const compass = { id: 7, title: 'Bring a compass', done: false };
+  const backup = 'docs/compass.db';
+  const output = join(dir, 'weekend.html');
+  assert.deepEqual(rows(backup).at(-1), compass);
+  await offline('demo.html', async page => {
+    await page.getByLabel('Nouvelle tâche').fill('Pack binoculars');
+    await activate(page.getByRole('button', { name: 'Ajouter' }));
+    await activate(page.getByRole('checkbox', { name: 'Pack binoculars' }), 'Space');
+    await page.getByText('3 sur 7 terminées').waitFor();
+    const review = await chooseFile(page, backup);
+    assert.equal(await review.getByRole('checkbox').count(), 3);
+    assert.ok(await review.getByRole('checkbox', { name: /Bring a compass/ }).isChecked());
+    await activate(review.getByRole('button', { name: 'Appliquer (1)' }));
+    await page.getByText('3 sur 8 terminées').waitFor();
+    await download(page, output);
+  });
+  assert.deepEqual(contents(output), [
+    ...initial, { id: 7, title: 'Pack binoculars', done: true }, { ...compass, id: 8 }
+  ]);
+});
+
 test('reconcile independent copies, choose fields, preserve both task 7s and avoid duplicates', async () => {
   const ownTitle = 'Tracer notre itinéraire';
   const theirTitle = 'Repérer les sentiers';

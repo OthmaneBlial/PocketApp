@@ -35,6 +35,8 @@ Filters leave the progress count unchanged. Pasting the text export back creates
 
 ## Combine two copies
 
+For an example with two different seventh tasks, try the [compass exercise](../README.md#bring-two-offline-copies-together). To make your own pair, follow these steps.
+
 1. Open the same HTML file twice. In each tab, add a different task.
 2. Export the second tab. Drag that download onto the first tab, or click **Comparer** and choose the file. On a narrow screen, look for the two arrows.
 3. Review the proposed changes. Only new tasks start selected. You can keep your title while accepting a checkmark, skip a deletion or restore an item. **Annuler** cancels the review.

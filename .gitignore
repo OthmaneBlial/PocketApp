@@ -8,6 +8,7 @@ node_modules/
 *.db
 *.db-*
 !examples/tasks/seed.db
+!docs/compass.db
 /*.html
 !/demo.html
 .env*

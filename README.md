@@ -12,10 +12,6 @@
 
 > **Export before you close or reload.** Offline changes live in the tab until you save a new copy. Each download is independent.
 
-## Bring two offline copies together
-
-Drag another copy onto your open checklist or choose **Comparer**. Accept just the changes you want with **Appliquer**, then export again. You can also compare a SQLite backup.
-
 <p align="center">
   <a href="docs/walkthrough.md">
     <picture>
@@ -25,7 +21,15 @@ Drag another copy onto your open checklist or choose **Comparer**. Accept just t
   </a>
 </p>
 
-[Checklist guide](docs/checklist.md) · [Review screen](docs/compare.png) · [Video transcript](docs/walkthrough.md) · [Captions](docs/pocketapp.en.srt)
+[Video · 0:42](https://raw.githubusercontent.com/OthmaneBlial/PocketApp/main/docs/pocketapp.mp4) · [Transcript](docs/walkthrough.md) · [Captions](docs/pocketapp.en.srt)
+
+## Bring two offline copies together
+
+Your friend also added task 7, **Bring a compass**. [Download their SQLite backup](https://raw.githubusercontent.com/OthmaneBlial/PocketApp/main/docs/compass.db) (5 KiB) and drag it onto the tab with your binoculars. You can also click **Comparer** and choose the file.
+
+The review shows three changes. Leave only the compass selected and click **Appliquer (1)**. You now have **eight tasks**. The binoculars are still checked, and the compass is on the list too. Export again to keep both.
+
+[Checklist guide](docs/checklist.md) · [Review screen](docs/compare.png)
 
 ## Pack the example
 

@@ -6,35 +6,26 @@
 
 ## Try it in a minute
 
-1. Open [demo.html](demo.html) on GitHub and click **Download raw file** (the down arrow).
-2. Disconnect from the network and double-click the file to open the travel checklist.
-3. Enter a task and click **Ajouter**. Rename it with the pencil, check it off, or delete another task with the bin.
-4. Click **Exporter ma copie** and check your downloads for `pocketapp.html`. Open that file on another computer. You can edit the list and export it again.
+1. On [demo.html](demo.html), choose **Download raw file**. Open the saved file in your browser with the network disconnected.
+2. Type `Pack binoculars` in **Nouvelle tâche**, click **Ajouter** and check it off. You should see **3 sur 7 terminées**.
+3. Click **Exporter ma copie**. Open the downloaded `pocketapp.html` and look for the checked task. Reopen the original to see the six tasks you started with.
 
-**Export before you close or reload.** Edits live in the tab until you download a copy. The original file stays unchanged. Each copy is independent.
-
-Use **À faire** to work through the remaining tasks, **Terminées** to review finished ones and **Toutes** to see everything. The magnifying glass searches the current selection. Try `meteo` to find **Vérifier la météo**. Escape closes search. Progress and HTML exports always include the whole list.
-
-Share only the visible tasks with **… → Télécharger la sélection**. The UTF-8 file `pocketapp.txt` uses Markdown checkboxes and omits the database, task IDs and drafts. For paper, choose **… → Imprimer la sélection**.
-
-Paste multiple lines into **Nouvelle tâche** or choose **… → Ajouter plusieurs tâches**. Review up to 100 tasks before saving them in one transaction. Plain text, bullets and Markdown checkboxes work together. Blank lines are ignored, `- [x]` marks a task complete and an invalid line stops the whole batch. Your single-task draft stays in place.
-
-<a href="https://raw.githubusercontent.com/OthmaneBlial/PocketApp/main/docs/pocketapp.mp4">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/tasks.png">
-    <img width="536" src="docs/roundtrip.gif" alt="Add Pack binoculars in Express, check it off offline and apply the change to the original. Download the narrated video.">
-  </picture>
-</a>
-
-[Download the 42-second video](https://raw.githubusercontent.com/OthmaneBlial/PocketApp/main/docs/pocketapp.mp4) · [English captions](docs/pocketapp.en.srt)
+> **Export before you close or reload.** Offline changes live in the tab until you save a new copy. Each download is independent.
 
 ## Bring two offline copies together
 
-Open the same file twice, add a different task in each tab and export one tab. Drag the downloaded HTML onto the other tab, or use **Comparer** (the two arrows on small screens). [Review the differences](docs/compare.png) and click **Appliquer**, then **Exporter ma copie**.
+Drag another copy onto your open checklist or choose **Comparer**. Accept just the changes you want with **Appliquer**, then export again. You can also compare a SQLite backup.
 
-You can also compare a SQLite backup (`.sqlite`, `.sqlite3` or `.db`) from **… → Télécharger la base SQLite**. Use a standalone snapshot. A browser file picker cannot check for a live database’s pending journal or WAL.
+<p align="center">
+  <a href="docs/walkthrough.md">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/tasks.png">
+      <img width="468" src="docs/roundtrip.gif" alt="Follow the binoculars from Express to an offline tab, then review the change in the original file.">
+    </picture>
+  </a>
+</p>
 
-Only new tasks start checked. You can take a new title and keep your own completion status, skip a deletion or restore a task. Tasks unique to the open file stay put. Canceling leaves the list untouched. Each merge runs locally and selecting the same file again won't duplicate a task.
+[Checklist guide](docs/checklist.md) · [Review screen](docs/compare.png) · [Video transcript](docs/walkthrough.md) · [Captions](docs/pocketapp.en.srt)
 
 ## Pack the example
 

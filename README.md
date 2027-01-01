@@ -29,58 +29,33 @@ Drag another copy onto your open checklist or choose **Comparer**. Accept just t
 
 ## Pack the example
 
-Install [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27) and Node.js 24.2+ with npm. From the repository root, run
+Install [Blood 0.0.27](https://github.com/anomalyco/blood/releases/tag/v0.0.27) and Node.js 24.2+ with npm. From the repository root, build the CLI and create a fresh starter.
 
 ```sh
 npm ci
 npm run build
-./pocketapp check examples/tasks
-./pocketapp pack examples/tasks -o demo.html
+./pocketapp init weekend
+./pocketapp check weekend
+./pocketapp pack weekend -o weekend.html
 ```
 
-`check` assembles the document in memory and prints its exact byte size without writing a file. Add `--db returned.sqlite` or `--db pocketapp.html` to check a different snapshot. It validates the packer inputs. Open the built file in a browser to test the JavaScript and SQL.
+Open `weekend.html` in your browser. The starter lives in `weekend/`. Edit a file there and run the last command again. The native [Blood CLI](src/main.blood) includes the starter and browser runtime, so you can also take the executable to another directory.
 
-[The CLI](src/main.blood) and [the document builder](src/pack.blood) are written in Blood. The build [embeds the browser runtime and SQLite](src/runtime.blood) in a single native executable. Move `pocketapp` onto your PATH and run `pocketapp pack path/to/app -o demo.html` from any directory. Once built, packing and unpacking require neither Node.js nor the Blood compiler.
-
-The builder encodes the application modules and SQLite bytes and writes the HTML atomically. Only a **seed build** can replace another seed build. Use a new output name with `--db` and `unpack`. If two processes try to write snapshots to the same path, only one can succeed.
-
-For development, `blood build --frozen --release` produces a CLI that reads the runtime files from the repository root on every pack.
+[Add a route in both modes](docs/porting.md) · [CLI reference](docs/cli.md)
 
 ## Get the database back
 
-Choose **… → Télécharger la base SQLite** in either the offline checklist or the Express app. It downloads `pocketapp.sqlite` with the full list, including any tasks hidden by a filter. Use **Exporter ma copie** if you also want the interface for a browser.
-
-Run `./pocketapp inspect pocketapp.html` to see the database size and SQLite header metadata without opening the page or extracting a file. It also accepts a closed SQLite file such as `examples/tasks/seed.db`. The output is one JSON object with `bytes`, `pageSize`, `pageCount`, `userVersion` and `applicationId`. Inspection checks the header and page layout only. Use SQLite’s `PRAGMA integrity_check` for a full database check.
-
-To upgrade an old copy to your current code, use the HTML as the database input. Only its SQLite bytes travel into the new build. This command never runs the received scripts.
+Use a downloaded copy as input. The [extractor](src/snapshot.blood) reads the SQLite bytes without running the received scripts. Choose new output names.
 
 ```sh
-./pocketapp pack examples/tasks --db pocketapp.html -o updated.html
-```
-
-Extract the SQLite file from a downloaded copy without running any of the HTML or JavaScript.
-
-```sh
+./pocketapp inspect pocketapp.html
 ./pocketapp unpack pocketapp.html -o returned.sqlite
-```
-
-[The extractor](src/snapshot.blood) reads a single database block, checks the base64 and [SQLite header and page layout](https://www.sqlite.org/fileformat2.html), and writes the original bytes. Use a new `.sqlite` or `.db` path. Input HTML is limited to 128 MiB. Treat returned databases as untrusted data.
-
-To keep working on a trusted Tasks copy in Express, run `npm start -- returned.sqlite`. Changes go into that database. Stop the server, then pack the updated data with the current application code.
-
-```sh
-./pocketapp pack examples/tasks --db returned.sqlite -o updated.html
+./pocketapp pack weekend --db returned.sqlite -o updated.html
 ```
 
 ## Run the same app on Express
 
-After `npm ci`, run `npm start` and open [the app](http://127.0.0.1:3000/) or [the JSON API](http://127.0.0.1:3000/api/tasks). This builds the Blood CLI and starts [Express](examples/tasks/server.js) on loopback. On first use it copies the six fictional tasks in `seed.db` to `examples/tasks/tasks.sqlite`. Later runs keep your edits there.
-
-Click **Exporter ma copie** on the server to take the list offline. The server uses SQLite's [VACUUM INTO](https://www.sqlite.org/lang_vacuum.html#vacuuminto) to take a consistent snapshot, then calls the same Blood CLI to pack it. You can stop Express as soon as the download finishes. Later edits on the server and in the file are independent.
-
-For a SQLite backup of the running server, send `POST /api/export?format=sqlite` with the header `X-PocketApp: export`. This downloads the same consistent snapshot as `pocketapp.sqlite`, including committed changes in the write-ahead log. Omitting `format` returns the full HTML app.
-
-Both modes run [the same route handlers and SQL](examples/tasks/routes.js). Express receives HTTP requests and uses Node's built-in SQLite driver. In the file, the [local adapter](runtime/router.js) dispatches requests in memory and runs SQLite through [sql.js](https://github.com/sql-js/sql.js). The [export code](runtime/browser.js) inserts the current database into a clean copy of the page, so task text and unfinished form fields never become HTML markup.
+Run `npm start` for the bundled example and open [the checklist](http://127.0.0.1:3000/). Click **Exporter ma copie** to take it offline. You can stop the server when the download finishes. To edit a trusted returned database instead, [start Express with that file](docs/cli.md#continue-on-express).
 
 ## What goes into the file
 

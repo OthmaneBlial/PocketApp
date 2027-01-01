@@ -1,8 +1,8 @@
-# PocketApp
+# [![PocketApp · One file. Fully offline. Download the 42-second video.](docs/banner.png)](https://raw.githubusercontent.com/OthmaneBlial/PocketApp/main/docs/pocketapp.mp4)
 
-**Send a full-stack app as a single HTML file. Open it offline, edit the data, and send it back.**
+[**Try it**](#try-it-in-a-minute) · [Walkthrough](docs/walkthrough.md) · [Build](#pack-the-example) · [API](#supported-express-subset)
 
-PocketApp is a Blood CLI that packs an Express app and its SQLite database. The recipient only needs a browser.
+**PocketApp** packs a small Express app and its SQLite database into one HTML file. The recipient can open it in a browser, edit the data offline and send back a new copy.
 
 ## Try it in a minute
 

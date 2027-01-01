@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdtempSync, readFileSync, unlinkSync, rmdirSync } from 'node:fs';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -17,6 +18,7 @@ async function start(t) {
   async function stop() {
     if (!server?.listening) return;
     server.close();
+    server.closeAllConnections();
     await once(server, 'close');
   }
   t.after(async () => {
@@ -32,6 +34,15 @@ async function start(t) {
   }
   return { filename, url: await listen(), restart: listen, stop };
 }
+
+test('a browser preconnection cannot hold the test server open during shutdown', async t => {
+  const app = await start(t);
+  const { port, hostname } = new URL(app.url);
+  const socket = connect(Number(port), hostname);
+  await once(socket, 'connect');
+  socket.setTimeout(3000, () => socket.destroy(new Error('Timed out waiting for server shutdown')));
+  await Promise.all([once(socket, 'close'), app.stop()]);
+});
 
 test('Express responses agree with the database after every request and restart', async t => {
   const app = await start(t);

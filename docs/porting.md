@@ -4,14 +4,14 @@ This walkthrough puts the next unfinished task in the browser tab title. You wri
 
 ## Start with a separate copy
 
-[Build the CLI](../README.md#pack-the-example) first. From the repository root, use a fresh directory so the sample and any live database stay untouched.
+[Build the CLI](../README.md#pack-the-example) first. From the repository root, create a working copy of the Tasks example.
 
 ```sh
-mkdir examples/trip &&
-mkdir examples/trip/public &&
-cp examples/tasks/seed.db examples/tasks/routes.js examples/tasks/server.js examples/trip/ &&
-cp examples/tasks/public/index.html examples/tasks/public/app.css examples/tasks/public/client.js examples/trip/public/
+./pocketapp init examples/trip
+./pocketapp check examples/trip
 ```
+
+`init` needs a new directory inside an existing parent. It writes the five packer inputs and `server.js` from the build. It never copies your live database. Rebuild the CLI to pick up changes to the starter.
 
 ## Write the handler
 

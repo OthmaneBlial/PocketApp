@@ -3,7 +3,7 @@ namespace pocketapp
 pub fn main() -> u8 fails { std.sys.IoError } {
     provide { std.sys.Host } {
         let args = std.os.args()
-        let usage = "Usage: pocketapp check APP [--db SNAPSHOT]\n       pocketapp pack APP [--db SNAPSHOT] -o OUTPUT.html\n       pocketapp inspect SNAPSHOT\n       pocketapp unpack COPY.html -o NEW.sqlite\n\nSNAPSHOT may be a closed SQLite file or a PocketApp .html copy.\nUse a new output path with --db or unpack."
+        let usage = "Usage: pocketapp init NEW_DIR\n       pocketapp check APP [--db SNAPSHOT]\n       pocketapp pack APP [--db SNAPSHOT] -o OUTPUT.html\n       pocketapp inspect SNAPSHOT\n       pocketapp unpack COPY.html -o NEW.sqlite\n\nSNAPSHOT may be a closed SQLite file or a PocketApp .html copy.\nUse a new output path with --db or unpack."
         if args.len() == 1 && args[0] == "--help" {
             std.sys.Stdio.write_out("$usage\n")?
             return 0
@@ -19,7 +19,11 @@ pub fn main() -> u8 fails { std.sys.IoError } {
         let output = args[args.len() - 1]
         let writes = args.len() == inputs + 2 && args[inputs] == "-o"
         let size = try {
-            if args[0] == "inspect" && args.len() == 2 {
+            if args[0] == "init" && args.len() == 2 && !args[1].starts_with("-") {
+                init(args[1])?
+                std.sys.Stdio.write_out("Created ${args[1]} from the Tasks example.\n")?
+                return 0
+            } else if args[0] == "inspect" && args.len() == 2 {
                 std.sys.Stdio.write_out("${inspect(args[1])?}\n")?
                 return 0
             } else if args[0] == "check" && args.len() == inputs {

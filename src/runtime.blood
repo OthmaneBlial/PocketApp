@@ -15,6 +15,15 @@ fn runtime() -> str needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
     scripts
 }
 
+fn starter() -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
+    let files: Vec<str> = []
+    for path in starter_paths() {
+        let file = "examples/tasks/$path"
+        files.push(if path == "seed.db" { database(file)? } else { std.enc.base64_str(source(file)?, .Standard) })
+    }
+    files
+}
+
 namespace pocketapp.embed
 
 // Build a second package with the same CLI and a constant runtime instead of file reads.
@@ -27,6 +36,8 @@ pub fn main() -> u8 fails { std.sys.IoError, pocketapp.Invalid } {
         }
         let literal = std.text.fmt_quoted(pocketapp.runtime()?).replace("$$", "$$$$")
         let definition = "namespace pocketapp\nfn runtime() -> str needs { std.sys.Fs } fails { std.sys.IoError, Invalid } { $literal }\n"
+        let files = std.text.join(pocketapp.starter()?, "\", \"")
+        definition.push("fn starter() -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError, Invalid } { [\"$files\"] }\n")
         std.sys.Fs.write_atomic("$out/src/runtime.blood", definition)?
         0
     }

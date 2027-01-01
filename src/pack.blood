@@ -36,6 +36,23 @@ fn module_url(code: str) -> str {
     "data:text/javascript;base64,${std.enc.base64_str(code, .Standard)}"
 }
 
+fn starter_paths() -> Vec<str> {
+    ["public/index.html", "public/app.css", "public/client.js", "routes.js", "server.js", "seed.db"]
+}
+
+fn init(app: str) needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
+    let paths = starter_paths()
+    let files = starter()?
+    std.sys.Fs.create_dir(app)?
+    std.sys.Fs.create_dir("$app/public")?
+    for i in 0..paths.len() {
+        let bytes = try { std.enc.base64_decode_vec(files[i], .Standard)? } catch {
+            std.Malformed { .. } => fail Invalid { message: "invalid starter file: ${paths[i]}" }
+        }
+        let _ = write_new("$app/${paths[i]}", bytes, 0o644)?
+    }
+}
+
 fn document(app: str, db: Option<str> = .None) -> str needs { std.sys.Fs } fails { std.sys.IoError, Invalid } {
     let dir = "$app/public"
     if std.sys.Fs.lstat(dir)?.kind != .Dir {

@@ -58,20 +58,35 @@ test('inspect reads the same SQLite metadata from a database and its packed copy
   assert.equal(invalid.stdout, '');
 });
 
-test('a relocated binary builds the same file with no runtime assets or tools in its working directory', t => {
+test('a relocated binary creates and packs the example without other tools or source files', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'pocketapp standalone '));
   const binary = join(cwd, basename(cli));
   const output = join(cwd, 'demo.html');
+  const app = join(cwd, 'my trip');
+  const files = ['routes.js', 'server.js', 'seed.db', 'public/index.html', 'public/app.css', 'public/client.js'];
+  const options = { cwd, env: { ...process.env, PATH: '' } };
   t.after(() => {
     rmSync(binary, { force: true });
     rmSync(output, { force: true });
+    for (const file of files) rmSync(join(app, file), { force: true });
+    rmdirSync(join(app, 'public'));
+    rmdirSync(app);
     rmdirSync(cwd);
   });
   copyFileSync(cli, binary);
-  execFileSync(binary, ['pack', resolve('examples/tasks'), '-o', 'demo.html'], {
-    cwd, env: { ...process.env, PATH: '' }
-  });
+  execFileSync(binary, ['init', 'my trip'], options);
+  for (const file of files) {
+    assert.deepEqual(readFileSync(join(app, file)), readFileSync(join('examples/tasks', file)));
+  }
+  execFileSync(binary, ['pack', app, '-o', 'demo.html'], options);
   assert.deepEqual(readFileSync(output), readFileSync('demo.html'));
+
+  const routes = join(app, 'routes.js');
+  writeFileSync(routes, 'local edits');
+  assert.equal(spawnSync(binary, ['init', app], options).status, 1);
+  assert.equal(readFileSync(routes, 'utf8'), 'local edits');
+  assert.equal(spawnSync(binary, ['init', '--db'], options).status, 2);
+  assert.equal(spawnSync(binary, ['init', 'extra', '-o', 'demo.html'], options).status, 2);
 });
 
 test('only one concurrent snapshot can claim a new output name', async t => {

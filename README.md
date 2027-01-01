@@ -19,12 +19,14 @@ Share only the visible tasks with **… → Télécharger la sélection**. The U
 
 Paste multiple lines into **Nouvelle tâche** or choose **… → Ajouter plusieurs tâches**. Review up to 100 tasks before saving them in one transaction. Plain text, bullets and Markdown checkboxes work together. Blank lines are ignored, `- [x]` marks a task complete and an invalid line stops the whole batch. Your single-task draft stays in place.
 
-<a href="demo.html">
+<a href="https://raw.githubusercontent.com/OthmaneBlial/PocketApp/main/docs/pocketapp.mp4">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/tasks.png">
-    <img src="docs/roundtrip.gif" alt="Add Pack binoculars offline, export the HTML, check the task in a fresh profile and reopen the checked copy.">
+    <img width="536" src="docs/roundtrip.gif" alt="Add Pack binoculars in Express, check it off offline and apply the change to the original. Download the narrated video.">
   </picture>
 </a>
+
+[Download the 42-second video](https://raw.githubusercontent.com/OthmaneBlial/PocketApp/main/docs/pocketapp.mp4) · [English captions](docs/pocketapp.en.srt)
 
 ## Bring two offline copies together
 
